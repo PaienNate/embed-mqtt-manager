@@ -1,0 +1,577 @@
+// Design tokens are Sass variables (compiled to static CSS), not CSS custom
+// properties: IE11 does not support var(--x), and redisui solved theming the
+// same way with two static Element UI theme files.
+
+$bg: #f4f6f9;
+$bg-panel: #ffffff;
+$bg-alt: #fafbfd;
+$bg-hover: #f0f4fa;
+$bg-active: #e8f1fb;
+$border: #e2e6ee;
+$text: #262626;
+$text-default: #4a4f57;
+$text-light: #8a9099;
+$accent: #2f7fd8;
+$accent-soft: #e8f1fb;
+$success: #2f9e6b;
+$warning: #d99a2b;
+$danger: #cf4b4b;
+$mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13px;
+  color: $text;
+  background: $bg;
+}
+
+body.dark-mode {
+  $bg: #1b2028;
+  $bg-panel: #232a34;
+  $bg-alt: #1f252e;
+  $bg-hover: #2b3442;
+  $bg-active: #2f4055;
+  $border: #333d4a;
+  $text: #e6e9ee;
+  $text-default: #c3c9d3;
+  $text-light: #8b93a1;
+
+  background: $bg;
+  color: $text;
+
+  .app .aside {
+    background: $bg-panel;
+    border-color: $border;
+  }
+
+  .connection-list .item:hover {
+    background: $bg-hover;
+  }
+
+  .connection-list .item.active {
+    background: $bg-active;
+  }
+
+  .detail-header,
+  .stats-bar,
+  .publish-panel,
+  .subscriptions-panel,
+  .info-panel,
+  .message-list {
+    background: $bg-panel;
+    border-color: $border;
+  }
+
+  .message-list .row:nth-child(odd) {
+    background: $bg-alt;
+  }
+
+  .message-list .row:hover {
+    background: $bg-hover;
+  }
+
+  .mono,
+  .message-list .col-payload,
+  .message-list .col-topic {
+    color: $text-default;
+  }
+}
+
+.app {
+  display: flex;
+  height: 100%;
+
+  .aside {
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+    min-width: 280px;
+    background: $bg-panel;
+    border-right: 1px solid $border;
+    padding: 10px 10px 0;
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    overflow: hidden;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  padding: 2px 4px 10px;
+
+  .brand-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: $text;
+    flex: 1;
+  }
+
+  .brand-version {
+    font-size: 11px;
+    color: $text-light;
+    margin-right: 6px;
+  }
+}
+
+.connection-list {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 10px;
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .item {
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid transparent;
+
+    &:hover {
+      background: $bg-hover;
+    }
+
+    &.active {
+      background: $bg-active;
+      border-color: $border;
+    }
+
+    .line1 {
+      display: flex;
+      align-items: center;
+    }
+
+    .name {
+      flex: 1;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .broker {
+      margin-top: 2px;
+      font-size: 11px;
+      color: $text-light;
+      font-family: $mono;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ops {
+      visibility: hidden;
+    }
+
+    &:hover .ops {
+      visibility: visible;
+    }
+  }
+
+  .empty {
+    color: $text-light;
+    padding: 24px 8px;
+    text-align: center;
+    line-height: 1.7;
+  }
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: #b9c0ca;
+
+  &.connected {
+    background: $success;
+  }
+
+  &.connecting,
+  &.reconnecting {
+    background: $warning;
+  }
+
+  &.error {
+    background: $danger;
+  }
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  .detail-header {
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+
+    .title-line {
+      display: flex;
+      align-items: center;
+
+      .name {
+        font-size: 15px;
+        font-weight: 600;
+        margin-right: 8px;
+        color: $text;
+      }
+
+      .broker {
+        font-family: $mono;
+        font-size: 12px;
+        color: $text-light;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: $text-light;
+    }
+  }
+
+  .stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: $text-default;
+
+    .stat {
+      margin-right: 18px;
+      white-space: nowrap;
+
+      b {
+        color: $text;
+        font-weight: 600;
+      }
+    }
+
+    .degraded {
+      color: $danger;
+      font-weight: 600;
+    }
+  }
+
+  .detail-body {
+    flex: 1;
+    min-height: 0;
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding: 8px 10px;
+  }
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+
+  .grow {
+    flex: 1;
+  }
+
+  .tool {
+    margin-left: 6px;
+  }
+}
+
+.message-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: $bg-panel;
+  overflow: hidden;
+
+  .scroller {
+    height: 100%;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 8px;
+    cursor: pointer;
+    font-size: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+
+    &:nth-child(odd) {
+      background: $bg-alt;
+    }
+
+    &:hover {
+      background: $bg-hover;
+    }
+
+    &.selected {
+      background: $bg-active;
+    }
+  }
+
+  .col-time {
+    width: 150px;
+    color: $text-light;
+    font-family: $mono;
+    flex-shrink: 0;
+  }
+
+  .col-topic {
+    width: 220px;
+    color: $text-default;
+    font-family: $mono;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding-right: 8px;
+  }
+
+  .col-qos {
+    width: 34px;
+    color: $text-light;
+    flex-shrink: 0;
+  }
+
+  .col-payload {
+    flex: 1;
+    color: $text-default;
+    font-family: $mono;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty {
+    padding: 40px;
+    text-align: center;
+    color: $text-light;
+  }
+}
+
+.publish-panel {
+  .payload-row {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+
+    textarea {
+      font-family: $mono;
+      font-size: 12px;
+    }
+  }
+
+  .send-row {
+    margin-top: 8px;
+  }
+}
+
+.subscriptions-panel {
+  .add-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+
+    .el-input {
+      margin-right: 6px;
+    }
+  }
+
+  .sub-item {
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    border-bottom: 1px solid $border;
+    font-family: $mono;
+    font-size: 12px;
+
+    .topic {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .empty {
+    color: $text-light;
+    padding: 24px;
+    text-align: center;
+  }
+}
+
+.info-panel {
+  overflow-y: auto;
+
+  .row {
+    display: flex;
+    padding: 5px 0;
+    border-bottom: 1px dashed $border;
+    font-size: 12px;
+
+    .label {
+      width: 150px;
+      color: $text-light;
+      flex-shrink: 0;
+    }
+
+    .value {
+      color: $text-default;
+      font-family: $mono;
+      word-break: break-all;
+    }
+  }
+
+  .section-title {
+    font-weight: 600;
+    margin: 12px 0 4px;
+    color: $text;
+  }
+
+  .cert-item {
+    border: 1px solid $border;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+}
+
+.detail-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: $text-light;
+}
+
+.upload-row {
+  display: flex;
+  align-items: center;
+
+  .grow {
+    flex: 1;
+  }
+
+  input[type='file'] {
+    display: none;
+  }
+}
+
+// Element tabs must become the flex container so the message list fills the
+// remaining height (scroll containers need an explicit height).
+.detail-body .el-tabs {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.detail-body .el-tabs__header {
+  margin-bottom: 6px;
+  padding: 0 10px;
+}
+
+.detail-body .el-tabs__content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detail-body .el-tab-pane {
+  height: 100%;
+}
+
+.mono,
+.mono textarea {
+  font-family: $mono;
+  font-size: 12px;
+}
+
+.hint {
+  margin-left: 10px;
+  color: $text-light;
+  font-size: 11px;
+}
+
+.message-detail {
+  padding: 0 16px;
+
+  .row {
+    display: flex;
+    padding: 4px 0;
+    font-size: 12px;
+
+    .label {
+      width: 110px;
+      color: $text-light;
+      flex-shrink: 0;
+    }
+
+    .value {
+      word-break: break-all;
+      font-family: $mono;
+    }
+  }
+
+  .payload-box {
+    background: $bg-alt;
+    border: 1px solid $border;
+    border-radius: 6px;
+    padding: 8px;
+    font-family: $mono;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 240px;
+    overflow: auto;
+    margin: 4px 0 12px;
+  }
+}

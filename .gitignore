@@ -1,0 +1,19 @@
+# Go
+/embedMqttClient
+*.exe
+*.test
+*.out
+
+# example runtime state
+mqttui-data/
+mqttui-connections.json
+*.ndjson
+
+# frontend
+mqttui/web/node_modules/
+mqttui/web/.vite/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store

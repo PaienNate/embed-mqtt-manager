@@ -1,0 +1,34 @@
+NOTICE
+
+embedMqttClient
+===============
+
+本仓库的原创代码同样以 MIT 许可发布（见 LICENSE）。以下为来源与第三方依赖说明。
+
+1. 前端基座（构建链、主题机制、SockJS 客户端范式、CodeMirror 封装、i18n 结构、
+   Vite 配置与 IE11 legacy 策略）
+   来源：embedRedisClient / redisui（MIT），后者派生自 AnotherRedisDesktopManager（MIT）。
+   本仓库的 `mqttui/web` 是在其基础上复制后裁剪、改造而来。
+
+2. 交互设计参考
+   来源：MQTTX（https://github.com/emqx/MQTTX，Apache License 2.0）。
+   本仓库只参考其连接/订阅/消息/发布的操作路径与字段组织，未复制其前端源码或样式；
+   MQTTX 的源代码受 Apache-2.0 约束，如后续引入其代码，必须保留其版权声明与许可文本。
+
+3. Go 依赖
+   - github.com/eclipse/paho.mqtt.golang —— Eclipse Public License 2.0 / Eclipse
+     Distribution License 1.0
+   - github.com/igm/sockjs-go —— BSD 3-Clause（Copyright (c) 2012-2020, sockjs-go authors）
+   - github.com/gorilla/websocket —— BSD 3-Clause
+   - github.com/mochi-mqtt/server/v2 —— MIT（**仅测试依赖**，不进入宿主模块图）
+
+4. 前端依赖（npm）
+   Vue 2.7（MIT）、Element UI（MIT）、vue-i18n（MIT）、sockjs-client（MIT）、
+   axios（MIT）、CodeMirror 5（MIT）、vue-virtual-scroller（MIT）、
+   intersection-observer（W3C polyfill, MIT）、resize-observer-polyfill（MIT）、
+   url-polyfill（MIT）、buffer（MIT）、core-js（MIT）、regenerator-runtime（MIT）。
+
+5. 设计参考
+   TDengine 存储引擎文档（vnode/WAL/TSDB/head/data/sma/tomb 的分层思路）用于本库存储
+   层的分层设计；未复制其代码。TDengine 由涛思数据以 AGPL-3.0 发布，本仓库不包含其
+   任何源码。
