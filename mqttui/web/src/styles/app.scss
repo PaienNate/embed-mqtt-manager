@@ -575,3 +575,917 @@ body.dark-mode {
     margin: 4px 0 12px;
   }
 }
+
+// ---------------------------------------------------------------------------
+// MQTTX-style shell (A/B/C/D/E/F/G)
+// ---------------------------------------------------------------------------
+
+.home-view {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.leftbar {
+  width: 52px;
+  min-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  background: $bg-panel;
+  border-right: 1px solid $border;
+
+  .bar-item {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $text-light;
+    font-size: 17px;
+    cursor: pointer;
+
+    &:hover {
+      background: $bg-hover;
+      color: $text;
+    }
+
+    &.active {
+      background: $accent-soft;
+      color: $accent;
+    }
+  }
+
+  .bar-gap {
+    flex: 1;
+  }
+}
+
+.connections {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+
+  .left-list {
+    width: 280px;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    background: $bg-panel;
+    border-right: 1px solid $border;
+    padding: 8px 8px 0;
+  }
+
+  .left-list-topbar {
+    display: flex;
+    align-items: center;
+    padding: 2px 4px 8px;
+  }
+
+  .titlebar {
+    flex: 1;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .left-list-tailbar {
+    display: flex;
+    align-items: center;
+  }
+
+  .icon-btn {
+    border: 0;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 14px;
+
+    &:hover {
+      background: $bg-hover;
+      color: $text;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  .left-search {
+    padding: 0 4px 8px;
+  }
+
+  .connections-view {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    position: relative;
+  }
+
+  .show-list-btn {
+    position: absolute;
+    left: 4px;
+    top: 6px;
+    z-index: 2;
+  }
+}
+
+.connections-list {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 10px;
+
+  .no-data {
+    color: $text-light;
+    text-align: center;
+    padding: 24px 8px;
+  }
+
+  .connection-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 7px 8px 7px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    margin-bottom: 2px;
+
+    &:hover {
+      background: $bg-hover;
+    }
+
+    &.active {
+      background: $bg-active;
+      border-color: $border;
+    }
+
+    .color-line {
+      position: absolute;
+      left: 3px;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 2px;
+    }
+
+    .client-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .client-name {
+      font-weight: 600;
+      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &.online {
+        color: $success;
+      }
+    }
+
+    .client-broker {
+      margin-top: 1px;
+      color: $text-light;
+      font-size: 11px;
+      font-family: $mono;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .new-msg-count {
+      margin-left: 6px;
+      min-width: 18px;
+      height: 18px;
+      line-height: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: $accent;
+      color: #fff;
+      font-size: 11px;
+      text-align: center;
+    }
+  }
+}
+
+.empty-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: $text-default;
+  text-align: center;
+  padding: 40px;
+
+  &__title {
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: $text;
+  }
+
+  &__desc {
+    margin: 0 0 24px;
+    color: $text-light;
+  }
+
+  &__cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  &__card {
+    width: 220px;
+    padding: 18px;
+    margin: 0 8px 12px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: $bg-panel;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $accent;
+      color: $accent;
+    }
+
+    .card-icon {
+      display: block;
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+  }
+
+  &__card-title {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  &__card-desc {
+    display: block;
+    color: $text-light;
+    font-size: 12px;
+  }
+}
+
+.connections-detail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  .connections-topbar {
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+
+  .connection-head {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .title-name {
+      margin: 0 8px 0 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: $text;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &.offline {
+        color: $text-default;
+      }
+    }
+
+    .broker {
+      flex: 1;
+      min-width: 0;
+      margin-left: 8px;
+      font-family: $mono;
+      font-size: 12px;
+      color: $text-light;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  .connection-meta {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+    font-size: 11px;
+    color: $text-light;
+
+    .error {
+      color: $danger;
+      font-family: $mono;
+    }
+
+    .stats {
+      margin-left: auto;
+      display: flex;
+      gap: 14px;
+      white-space: nowrap;
+
+      .degraded {
+        color: $danger;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .connections-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 8px;
+  }
+
+  .messages-area {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 8px;
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+
+    .payload-type {
+      width: 110px;
+    }
+
+    .grow {
+      flex: 1;
+    }
+  }
+
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .topic-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 260px;
+    padding: 0 6px;
+    height: 22px;
+    border-radius: 11px;
+    background: $bg-alt;
+    border: 1px solid $border;
+    font-size: 11px;
+
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 5px;
+      flex-shrink: 0;
+    }
+
+    .chip-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: $mono;
+    }
+
+    .chip-clear {
+      border: 0;
+      background: transparent;
+      color: $text-light;
+      cursor: pointer;
+      margin-left: 4px;
+      padding: 0;
+      font-size: 12px;
+
+      &:hover {
+        color: $danger;
+      }
+    }
+  }
+
+  .connections-footer {
+    margin-top: 8px;
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+
+    .publish-toggle {
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      color: $text-default;
+      border-bottom: 1px solid $border;
+
+      i {
+        margin-right: 4px;
+      }
+    }
+  }
+}
+
+.msg-type-tabs {
+  display: inline-flex;
+  align-items: center;
+
+  .msg-type-item {
+    padding: 2px 10px;
+    font-size: 12px;
+    color: $text-light;
+    text-decoration: none;
+    border-radius: 10px;
+
+    &:hover {
+      color: $text;
+    }
+
+    &.active {
+      background: $accent-soft;
+      color: $accent;
+      font-weight: 600;
+    }
+  }
+}
+
+.subscriptions-card {
+  width: 240px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  background: $bg-panel;
+  border: 1px solid $border;
+  border-radius: 8px;
+  overflow: hidden;
+
+  .subs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 6px 12px;
+    border-bottom: 1px solid $border;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .subs-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .sub-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 6px 8px 6px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+
+    &:hover {
+      background: $bg-hover;
+    }
+
+    &.active {
+      background: $bg-active;
+    }
+
+    &.disabled {
+      opacity: 0.45;
+    }
+
+    .color-line {
+      position: absolute;
+      left: 3px;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 2px;
+    }
+
+    .sub-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sub-topic {
+      font-family: $mono;
+      font-size: 11.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sub-topic-real {
+      font-size: 10.5px;
+      color: $text-light;
+      font-family: $mono;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sub-qos {
+      margin-left: 6px;
+      font-size: 10.5px;
+      color: $text-light;
+    }
+  }
+
+  .empty {
+    padding: 24px 8px;
+    text-align: center;
+    color: $text-light;
+    font-size: 12px;
+  }
+}
+
+.message-list {
+  .row {
+    &.out {
+      background: rgba(47, 158, 107, 0.06);
+    }
+  }
+
+  .col-dir {
+    width: 18px;
+    color: $text-light;
+    flex-shrink: 0;
+    font-size: 11px;
+  }
+
+  .col-retain {
+    width: 16px;
+    color: $warning;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  .new-messages {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    border: 0;
+    border-radius: 12px;
+    padding: 4px 12px;
+    background: $accent;
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+}
+
+.msg-publish {
+  padding: 8px 12px 10px;
+
+  .publish-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+
+    .payload-select {
+      width: 110px;
+    }
+
+    .qos-select {
+      width: 90px;
+    }
+
+    .history-group {
+      display: inline-flex;
+      align-items: center;
+
+      .history-count {
+        margin: 0 2px;
+        min-width: 52px;
+        font-size: 11px;
+      }
+    }
+
+    .grow {
+      flex: 1;
+    }
+  }
+
+  .publish-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+
+    .publish-topic {
+      flex: 1;
+    }
+  }
+
+  .publish-payload textarea {
+    font-family: $mono;
+    font-size: 12px;
+  }
+}
+
+.connection-form-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: $bg-panel;
+  border: 1px solid $border;
+  border-radius: 8px;
+  overflow: hidden;
+
+  .form-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid $border;
+
+    h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+  }
+
+  .form-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+  }
+
+  .form-footer {
+    padding: 10px 16px;
+    border-top: 1px solid $border;
+    text-align: right;
+  }
+
+  .upload-row {
+    display: flex;
+    align-items: center;
+
+    .grow {
+      flex: 1;
+    }
+
+    input[type='file'] {
+      display: none;
+    }
+
+    .tool {
+      margin-left: 6px;
+    }
+  }
+
+  .client-id-refresh {
+    cursor: pointer;
+    color: $text-light;
+
+    &:hover {
+      color: $accent;
+    }
+  }
+}
+
+.contextmenu {
+  position: fixed;
+  z-index: 3000;
+  min-width: 160px;
+  padding: 4px 0;
+  background: $bg-panel;
+  border: 1px solid $border;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+
+  .context-menu__item {
+    display: block;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: $text-default;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background: $bg-hover;
+      color: $text;
+    }
+
+    &.danger {
+      color: $danger;
+    }
+  }
+}
+
+.message-detail {
+  .section {
+    margin: 10px 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $text-default;
+  }
+}
+
+.settings-view,
+.about-view {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+
+  .titlebar {
+    margin: 0 0 12px;
+    font-size: 17px;
+  }
+}
+
+.settings-body {
+  max-width: 820px;
+  background: $bg-panel;
+  border: 1px solid $border;
+  border-radius: 8px;
+  padding: 4px 16px 16px;
+
+  .readonly-hint {
+    margin: 12px 0 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(217, 154, 43, 0.12);
+    color: $warning;
+    font-size: 12px;
+  }
+
+  .settings-section {
+    margin: 18px 0 6px;
+    font-weight: 600;
+    color: $text;
+    font-size: 13px;
+    border-bottom: 1px solid $border;
+    padding-bottom: 4px;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed $border;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .settings-text {
+    flex: 1;
+
+    label {
+      font-size: 13px;
+      color: $text;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: $text-light;
+    }
+  }
+
+  .settings-control {
+    min-width: 180px;
+    text-align: right;
+  }
+}
+
+.about-view {
+  .about-card {
+    max-width: 640px;
+    background: $bg-panel;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 20px;
+
+    .about-logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: $accent;
+      margin-bottom: 8px;
+    }
+
+    .about-desc {
+      color: $text-default;
+      margin-bottom: 16px;
+    }
+
+    .about-row {
+      display: flex;
+      padding: 6px 0;
+      border-bottom: 1px dashed $border;
+      font-size: 12px;
+
+      .label {
+        width: 100px;
+        color: $text-light;
+      }
+
+      .value {
+        color: $text-default;
+        font-family: $mono;
+      }
+    }
+
+    .about-note {
+      margin: 14px 0 0;
+      font-size: 11.5px;
+      color: $text-light;
+    }
+  }
+}
+
+// Dark theme overrides for the new surfaces (no CSS variables: IE11).
+body.dark-mode {
+  .leftbar,
+  .connections .left-list,
+  .connections-detail .connections-topbar,
+  .connections-detail .messages-area,
+  .connections-detail .connections-footer,
+  .subscriptions-card,
+  .msg-type-tabs,
+  .contextmenu,
+  .settings-body,
+  .about-view .about-card,
+  .connection-form-view,
+  .empty-page__card {
+    background: #232a34;
+    border-color: #333d4a;
+  }
+
+  .connection-item:hover,
+  .sub-item:hover,
+  .context-menu__item:hover,
+  .leftbar .bar-item:hover {
+    background: #2b3442;
+  }
+
+  .connection-item.active,
+  .sub-item.active {
+    background: #2f4055;
+  }
+
+  .leftbar {
+    .bar-item {
+      color: #8b93a1;
+
+      &.active {
+        background: #2f4055;
+        color: #7fb3ef;
+      }
+    }
+  }
+
+  .settings-body .settings-row,
+  .about-view .about-row {
+    border-color: #333d4a;
+  }
+
+  .contextmenu {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+}

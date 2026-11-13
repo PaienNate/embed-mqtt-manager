@@ -69,14 +69,21 @@ type Spec struct {
 	Broker string `json:"broker"` // tcp://host:1883 | ssl://host:8883 | ws:// | wss://
 
 	ClientID string `json:"clientId,omitempty"`
-	Username string `json:"username,omitempty"`
-	Password string `json:"password,omitempty"`
+	// ClientIDWithTime appends a unix timestamp to the client id on connect, so
+	// two windows do not fight over the same broker session.
+	ClientIDWithTime bool   `json:"clientIdWithTime,omitempty"`
+	Username         string `json:"username,omitempty"`
+	Password         string `json:"password,omitempty"`
 
 	KeepAlive       time.Duration `json:"keepAlive,omitempty"`
 	ConnectTimeout  time.Duration `json:"connectTimeout,omitempty"`
 	CleanSession    bool          `json:"cleanSession"`
 	AutoReconnect   bool          `json:"autoReconnect"`
 	ReconnectPeriod time.Duration `json:"reconnectPeriod,omitempty"`
+	// MaxReconnectAttempts caps automatic reconnects (0 = unlimited).
+	MaxReconnectAttempts int `json:"maxReconnectAttempts,omitempty"`
+	// DisableAutoResub turns off re-applying subscriptions after a reconnect.
+	DisableAutoResub bool `json:"disableAutoResub,omitempty"`
 
 	TLS  *TLSSpec `json:"tls,omitempty"`
 	Will *Will    `json:"will,omitempty"`

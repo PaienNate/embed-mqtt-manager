@@ -12,7 +12,9 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
 import Vue from 'vue';
 import ElementUI from 'element-ui';
 import App from './App';
-import i18n from './i18n/i18n';
+import router from './router';
+import i18n, { setLocale } from './i18n/i18n';
+import { state } from './mqtt/store';
 import './styles/app.scss';
 
 // Browser globals some dependencies still expect.
@@ -52,12 +54,15 @@ window.globalChangeTheme = (theme) => {
   localStorage.theme = theme;
   applyTheme(theme);
 };
-applyTheme(localStorage.theme);
+// Persisted settings win over the OS preference on first paint.
+setLocale(state.settings.lang);
+applyTheme(state.settings.theme);
 
 Vue.use(ElementUI, { size: 'small' });
 Vue.config.productionTip = false;
 
 const vue = new Vue({
+  router,
   i18n,
   // Runtime-only Vue build: a template string on the root instance would not be
   // compiled, so mount with a render function (redisui hit this).

@@ -218,8 +218,8 @@ export default class RemoteMqttClient {
 
   // ---- commands ----------------------------------------------------------
 
-  async connect() {
-    const res = await api.connect(this.connID);
+  async connect(overrides) {
+    const res = await api.connect(this.connID, overrides || {});
     if (res && res.status) {
       this._applyStatus(res.status);
     }

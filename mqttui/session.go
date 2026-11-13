@@ -70,14 +70,15 @@ type managed struct {
 	srv  *server
 	conn Connection
 
-	mu          sync.Mutex
-	state       string
-	lastErr     string
-	sess        mqttclient.Session
-	subs        map[string]byte
-	order       []mqttclient.TopicFilter
-	idle        *time.Timer
-	connectedAt time.Time
+	mu               sync.Mutex
+	state            string
+	lastErr          string
+	disableAutoResub bool
+	sess             mqttclient.Session
+	subs             map[string]byte
+	order            []mqttclient.TopicFilter
+	idle             *time.Timer
+	connectedAt      time.Time
 
 	queue chan mqttclient.Message
 	store *msgStore
@@ -425,6 +426,7 @@ func (m *managed) Connect(ctx context.Context, overrides *connectOverrides) erro
 	m.sess = sess
 	m.state = StateConnecting
 	m.lastErr = ""
+	m.disableAutoResub = spec.DisableAutoResub
 	m.mu.Unlock()
 	m.broadcastStatus()
 
@@ -518,7 +520,11 @@ func (m *managed) reapplySubscriptions() {
 	m.mu.Lock()
 	sess := m.sess
 	filters := append([]mqttclient.TopicFilter(nil), m.order...)
+	disabled := m.disableAutoResub
 	m.mu.Unlock()
+	if disabled {
+		return
+	}
 	if sess == nil || len(filters) == 0 {
 		return
 	}
@@ -795,6 +801,28 @@ func (m *managed) Export(w interface {
 	return n, nil
 }
 
+// DeleteMessage removes one stored message (single row delete from the UI).
+func (m *managed) DeleteMessage(seq uint64) error {
+	if m.srv.cfg.ReadOnly {
+		return errors.New("mqttui: read-only mode")
+	}
+	if seq == 0 {
+		return errors.New("mqttui: seq is required")
+	}
+	m.ringMu.Lock()
+	for i, e := range m.ring {
+		if e.Seq == seq {
+			m.ring = append(m.ring[:i], m.ring[i+1:]...)
+			break
+		}
+	}
+	m.ringMu.Unlock()
+	if m.store != nil {
+		return m.store.tomb.add(tombRange{Kind: "seq", From: int64(seq), To: int64(seq)})
+	}
+	return nil
+}
+
 func (m *managed) DeleteMessages(from, to int64, all bool) error {
 	if m.srv.cfg.ReadOnly {
 		return errors.New("mqttui: read-only mode")
@@ -816,10 +844,14 @@ func (m *managed) DeleteMessages(from, to int64, all bool) error {
 
 // connectOverrides are per-connect overrides supplied by the UI.
 type connectOverrides struct {
-	ClientID     *string `json:"clientId"`
-	Username     *string `json:"username"`
-	Password     *string `json:"password"`
-	CleanSession *bool   `json:"cleanSession"`
+	ClientID             *string `json:"clientId"`
+	ClientIDWithTime     *bool   `json:"clientIdWithTime"`
+	Username             *string `json:"username"`
+	Password             *string `json:"password"`
+	CleanSession         *bool   `json:"cleanSession"`
+	KeepAliveSeconds     *int    `json:"keepAliveSeconds"`
+	DisableAutoResub     *bool   `json:"disableAutoResub"`
+	MaxReconnectAttempts *int    `json:"maxReconnectAttempts"`
 }
 
 func (o *connectOverrides) apply(spec *mqttclient.Spec) {
@@ -837,6 +869,18 @@ func (o *connectOverrides) apply(spec *mqttclient.Spec) {
 	}
 	if o.CleanSession != nil {
 		spec.CleanSession = *o.CleanSession
+	}
+	if o.ClientIDWithTime != nil {
+		spec.ClientIDWithTime = *o.ClientIDWithTime
+	}
+	if o.KeepAliveSeconds != nil {
+		spec.KeepAlive = time.Duration(*o.KeepAliveSeconds) * time.Second
+	}
+	if o.DisableAutoResub != nil {
+		spec.DisableAutoResub = *o.DisableAutoResub
+	}
+	if o.MaxReconnectAttempts != nil {
+		spec.MaxReconnectAttempts = *o.MaxReconnectAttempts
 	}
 }
 

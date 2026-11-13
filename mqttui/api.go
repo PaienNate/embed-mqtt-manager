@@ -224,6 +224,7 @@ type connectionRequest struct {
 	Enabled                *bool            `json:"enabled"`
 	Broker                 string           `json:"broker"`
 	ClientID               string           `json:"clientId"`
+	ClientIDWithTime       bool             `json:"clientIdWithTime"`
 	Username               string           `json:"username"`
 	Password               *string          `json:"password"`
 	KeepAliveSeconds       int              `json:"keepAliveSeconds"`
@@ -240,6 +241,7 @@ func (req connectionRequest) spec(base mqttclient.Spec) mqttclient.Spec {
 	spec.Kind = mqttclient.Kind311
 	spec.Broker = strings.TrimSpace(req.Broker)
 	spec.ClientID = req.ClientID
+	spec.ClientIDWithTime = req.ClientIDWithTime
 	spec.Username = req.Username
 	if req.Password != nil {
 		spec.Password = *req.Password
@@ -619,6 +621,14 @@ func (s *server) handlePublish(w http.ResponseWriter, r *http.Request, m *manage
 
 func (s *server) handleMessages(w http.ResponseWriter, r *http.Request, m *managed) {
 	if r.Method == http.MethodDelete {
+		if seq := queryUint64(r, "seq"); seq > 0 {
+			if err := m.DeleteMessage(seq); err != nil {
+				writeError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
+			return
+		}
 		var all bool
 		if r.URL.Query().Get("all") == "1" {
 			all = true

@@ -68,8 +68,8 @@ export function testConnection(body) {
   return unwrap(http.post('/connections/test', body));
 }
 
-export function connect(id) {
-  return unwrap(http.post('/mqtt/' + encodeURIComponent(id) + '/connect', {}));
+export function connect(id, overrides) {
+  return unwrap(http.post('/mqtt/' + encodeURIComponent(id) + '/connect', overrides || {}));
 }
 
 export function disconnect(id) {
@@ -102,6 +102,10 @@ export function searchMessages(id, params) {
   return unwrap(http.get('/mqtt/' + encodeURIComponent(id) + '/messages/search', { params: params })).then(
     (data) => data.messages || [],
   );
+}
+
+export function deleteMessage(id, seq) {
+  return unwrap(http.delete('/mqtt/' + encodeURIComponent(id) + '/messages', { params: { seq: seq } }));
 }
 
 export function clearMessages(id) {

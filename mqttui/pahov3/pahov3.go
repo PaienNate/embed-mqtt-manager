@@ -71,8 +71,17 @@ func (factory) Open(spec mqttclient.Spec, cb mqttclient.Callbacks) (mqttclient.S
 			s.cb.OnConnectionLost(err)
 		}
 	})
-	opts.SetReconnectingHandler(func(_ mqtt.Client, _ *mqtt.ClientOptions) {
+	opts.SetReconnectingHandler(func(c mqtt.Client, _ *mqtt.ClientOptions) {
 		if s.closed.Load() {
+			return
+		}
+		attempts := s.reconnects.Add(1)
+		if max := spec.MaxReconnectAttempts; max > 0 && int(attempts) > max {
+			s.closed.Store(true)
+			c.Disconnect(0)
+			if s.cb.OnConnectionLost != nil {
+				s.cb.OnConnectionLost(fmt.Errorf("pahov3: giving up after %d reconnect attempts", max))
+			}
 			return
 		}
 		if s.cb.OnReconnecting != nil {
@@ -94,10 +103,14 @@ func clientOptions(spec mqttclient.Spec) (*mqtt.ClientOptions, error) {
 
 	opts := mqtt.NewClientOptions().AddBroker(broker)
 	opts.SetProtocolVersion(4) // 3.1.1
-	opts.SetClientID(spec.ClientID)
-	if spec.ClientID == "" {
-		opts.SetClientID("mqttui-" + randomID())
+	clientID := spec.ClientID
+	if clientID == "" {
+		clientID = "mqttui-" + randomID()
 	}
+	if spec.ClientIDWithTime {
+		clientID = fmt.Sprintf("%s_%d", clientID, time.Now().Unix())
+	}
+	opts.SetClientID(clientID)
 	if spec.Username != "" {
 		opts.SetUsername(spec.Username)
 	}
@@ -187,8 +200,9 @@ type session struct {
 	subs  map[string]byte
 	order []mqttclient.TopicFilter
 
-	connected atomic.Bool
-	closed    atomic.Bool
+	connected  atomic.Bool
+	closed     atomic.Bool
+	reconnects atomic.Int32
 }
 
 func (s *session) Kind() mqttclient.Kind { return mqttclient.Kind311 }

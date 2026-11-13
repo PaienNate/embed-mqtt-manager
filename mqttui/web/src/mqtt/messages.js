@@ -103,6 +103,24 @@ export function lastSeq(connID) {
   return list.length ? list[list.length - 1].seq : 0;
 }
 
+// removeRow drops one row (single message delete) from the pool.
+export function removeRow(connID, seq) {
+  const p = pool(connID);
+  let index = -1;
+  for (let i = 0; i < p.list.length; i++) {
+    if (p.list[i].seq === seq) {
+      index = i;
+      break;
+    }
+  }
+  if (index < 0) {
+    return false;
+  }
+  p.list.splice(index, 1);
+  delete p.seen[seq];
+  return true;
+}
+
 export function clearPool(connID) {
   resetPool(connID);
 }
