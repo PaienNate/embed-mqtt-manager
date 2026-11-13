@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "subset-icons": "node scripts/subset-fontawesome.js"
+    "subset-icons": "node scripts/subset-fontawesome.js",
+    "check-icons": "node scripts/check-icons.js"
   },
   "dependencies": {
     "axios": "^0.27.2",

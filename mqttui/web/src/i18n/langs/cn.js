@@ -42,6 +42,7 @@ export default {
   connection: {
     list: '连接',
     newConnection: '新建连接',
+    addConnection: '添加连接',
     search: '搜索连接',
     hideList: '隐藏连接列表',
     emptyTitle: '开始你的 MQTT 调试',
@@ -133,7 +134,7 @@ export default {
   },
   subscription: {
     title: '订阅',
-    add: '新建订阅',
+    add: '添加订阅',
     empty: '还没有订阅',
     color: '颜色',
     alias: '别名',

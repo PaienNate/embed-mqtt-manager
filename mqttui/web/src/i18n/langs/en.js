@@ -42,6 +42,7 @@ export default {
   connection: {
     list: 'Connections',
     newConnection: 'New connection',
+    addConnection: 'Add connection',
     search: 'Search connections',
     hideList: 'Hide connection list',
     emptyTitle: 'Start debugging MQTT',
@@ -133,7 +134,7 @@ export default {
   },
   subscription: {
     title: 'Subscriptions',
-    add: 'New subscription',
+    add: 'Add subscription',
     empty: 'No subscription yet',
     color: 'Colour',
     alias: 'Alias',

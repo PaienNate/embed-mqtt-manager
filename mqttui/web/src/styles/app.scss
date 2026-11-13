@@ -586,43 +586,6 @@ body.dark-mode {
   min-height: 0;
 }
 
-.leftbar {
-  width: 52px;
-  min-width: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8px 0;
-  background: $bg-panel;
-  border-right: 1px solid $border;
-
-  .bar-item {
-    width: 36px;
-    height: 36px;
-    margin-bottom: 6px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: $text-light;
-    font-size: 17px;
-    cursor: pointer;
-
-    &:hover {
-      background: $bg-hover;
-      color: $text;
-    }
-
-    &.active {
-      background: $accent-soft;
-      color: $accent;
-    }
-  }
-
-  .bar-gap {
-    flex: 1;
-  }
-}
-
 .connections {
   flex: 1;
   min-width: 0;
@@ -1884,22 +1847,6 @@ body.dark-mode {
 // publish-panel spacing without flex gap (IE11), whitespace hint
 // ---------------------------------------------------------------------------
 
-.leftbar-logo {
-  width: 36px;
-  height: 36px;
-  margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: $accent;
-  cursor: pointer;
-
-  &:hover {
-    background: $bg-hover;
-  }
-}
-
 .connections-detail .connections-body {
   gap: 0;
 
@@ -1963,7 +1910,118 @@ body.dark-mode {
 }
 
 body.dark-mode {
-  .leftbar-logo:hover {
-    background: #2b3442;
+}
+
+// ---------------------------------------------------------------------------
+// Shell: text-button connection panel (no icon rail) + subscription button
+// ---------------------------------------------------------------------------
+
+.home-view {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.connection-panel {
+  width: 280px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  background: $bg-panel;
+  border-right: 1px solid $border;
+  padding: 10px 10px 0;
+
+  .panel-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+
+    .action {
+      border: 0;
+      background: transparent;
+      color: $text-light;
+      font-size: 12px;
+      padding: 4px 6px;
+      margin-right: 2px;
+      border-radius: 5px;
+      cursor: pointer;
+
+      &:hover {
+        color: $text;
+        background: $bg-hover;
+      }
+
+      &.active {
+        color: $accent;
+        background: $accent-soft;
+      }
+
+      &.primary {
+        background: $accent;
+        color: #fff;
+        padding: 5px 10px;
+        margin-right: 6px;
+
+        &:hover {
+          background: #2a6fbf;
+          color: #fff;
+        }
+      }
+    }
+  }
+
+  .panel-search {
+    margin-bottom: 8px;
+  }
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.connections-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.subscriptions-card {
+  .subs-header {
+    padding: 8px 12px;
+  }
+
+  .new-sub-btn {
+    width: calc(100% - 16px);
+    margin: 8px;
+    height: 32px;
+  }
+}
+
+body.dark-mode {
+  .connection-panel {
+    background: #232a34;
+    border-color: #333d4a;
+  }
+
+  .connection-panel .panel-actions .action {
+    &:hover {
+      background: #2b3442;
+    }
+
+    &.active {
+      background: #2f4055;
+    }
+
+    &.primary {
+      background: $accent;
+      color: #fff;
+    }
   }
 }

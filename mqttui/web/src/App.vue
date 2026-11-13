@@ -1,23 +1,24 @@
 <template>
   <div class="home-view">
-    <leftbar />
-    <router-view />
+    <connection-panel />
+    <main class="app-main">
+      <router-view />
+    </main>
   </div>
 </template>
 
 <script>
-import Leftbar from './components/Leftbar.vue';
+import ConnectionPanel from './components/ConnectionPanel.vue';
 import { refreshConnections, state, markSeen } from './mqtt/store';
-import i18n, { setLocale } from './i18n/i18n';
+import { setLocale } from './i18n/i18n';
 
 export default {
   name: 'App',
-  components: { Leftbar },
+  components: { ConnectionPanel },
   data() {
     return { timer: null };
   },
   created() {
-    // Keep the settings page's language/theme in sync with the persisted values.
     setLocale(state.settings.lang);
     if (typeof window.globalChangeTheme === 'function') {
       window.globalChangeTheme(state.settings.theme);
@@ -26,7 +27,7 @@ export default {
     this.timer = window.setInterval(() => {
       refreshConnections();
       const id = this.$route && this.$route.params ? this.$route.params.id : '';
-      if (id && this.$route.name === 'ConnectionDetails') {
+      if (id) {
         markSeen(id);
       }
     }, 4000);

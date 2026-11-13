@@ -2,12 +2,11 @@
   <div class="subscriptions-card">
     <div class="subs-header">
       <span>{{ $t('subscription.title') }}</span>
-      <el-tooltip :content="$t('subscription.add')" placement="top" :open-delay="400">
-        <button class="icon-btn" :disabled="disabled" @click="openDialog(null)">
-          <i class="el-icon-plus"></i>
-        </button>
-      </el-tooltip>
     </div>
+
+    <el-button type="primary" class="new-sub-btn" :disabled="disabled" @click="openDialog(null)">
+      <i class="el-icon-plus"></i>{{ $t('subscription.add') }}
+    </el-button>
 
     <div class="subs-list">
       <div v-if="!subs.length" class="empty">{{ $t('subscription.empty') }}</div>

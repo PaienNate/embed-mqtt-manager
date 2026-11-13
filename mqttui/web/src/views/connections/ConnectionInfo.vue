@@ -68,7 +68,7 @@
           v-else
           type="danger"
           size="mini"
-          icon="el-icon-switch-button"
+          icon="el-icon-close"
           :loading="loading"
           @click="$emit('disconnect')"
         >{{ $t('common.disconnect') }}</el-button>

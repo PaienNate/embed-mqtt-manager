@@ -3,11 +3,6 @@
     <div class="connections-topbar">
       <div class="topbar">
         <div class="connection-head">
-          <el-tooltip v-if="!showList" :content="$t('connection.showList')" placement="bottom" :open-delay="400">
-            <a class="show-connections-button" href="javascript:;" @click="showConnections">
-              <i class="el-icon-d-arrow-right"></i>
-            </a>
-          </el-tooltip>
           <h2 class="title-name" :class="{ offline: state !== 'connected' }">{{ record.name }}</h2>
           <a
             class="collapse-btn"
@@ -210,7 +205,7 @@
 import * as api from '../../mqtt/api';
 import RemoteMqttClient from '../../mqtt/remoteClient';
 import * as pool from '../../mqtt/messages';
-import { state as store, colorOf, markSeen, refreshConnections, setSetting } from '../../mqtt/store';
+import { state as store, colorOf, markSeen, refreshConnections } from '../../mqtt/store';
 import { loadSubs, saveSubs, mergeServerSubs, nextColor } from '../../mqtt/subs';
 import { matchTopic, matchSearchTopic } from '../../mqtt/topic';
 import { base64Encode, payloadText, hexDump, formatTime, formatBytes, displayPayload, clipPayload } from '../../mqtt/format';
@@ -285,9 +280,6 @@ export default {
     },
     settings() {
       return store.settings;
-    },
-    showList() {
-      return store.settings.showList !== false;
     },
     readOnly() {
       return api.isReadOnly();
@@ -376,9 +368,6 @@ export default {
     formatBytes,
     toggleClientInfo() {
       this.showClientInfo = !this.showClientInfo;
-    },
-    showConnections() {
-      setSetting('showList', true);
     },
     applyStatus(st) {
       if (!st) {
