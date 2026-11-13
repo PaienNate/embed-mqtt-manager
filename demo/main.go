@@ -21,6 +21,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	paho "github.com/eclipse/paho.mqtt.golang"
@@ -31,6 +32,21 @@ import (
 	"embedMqttClient/mqttui"
 	"embedMqttClient/mqttui/mqttclient"
 )
+
+// demoApp owns the synthetic load generator exposed at /demo/load so the UI can
+// start a stress run without restarting the container.
+type demoApp struct {
+	load loadGen
+}
+
+func envInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return fallback
+}
 
 func env(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
@@ -77,10 +93,13 @@ func main() {
 		Prefix:  prefix,
 		Version: "demo",
 		Sessions: []mqttui.Connection{{
-			ID:            "demo",
-			Name:          "built-in broker",
-			Enabled:       true,
-			Subscriptions: []mqttclient.TopicFilter{{Topic: "demo/#", QoS: 0}},
+			ID:      "demo",
+			Name:    "built-in broker",
+			Enabled: true,
+			Subscriptions: []mqttclient.TopicFilter{
+				{Topic: "demo/#", QoS: 0},
+				{Topic: "v1/#", QoS: 0},
+			},
 			Spec: mqttclient.Spec{
 				Kind:            mqttclient.Kind311,
 				Broker:          presetBroker,
@@ -95,10 +114,16 @@ func main() {
 		Store:   store,
 		DataDir: dataDir,
 
+		// A perf demo must be able to store the large payloads under test.
+		MaxPayloadBytes: envInt("MAX_PAYLOAD_BYTES", 1<<20),
+		MemTableBytes:   int64(envInt("MEM_TABLE_BYTES", 32<<20)),
+		BlockMaxRows:    envInt("BLOCK_MAX_ROWS", 2048),
+		BlockMaxBytes:   int64(envInt("BLOCK_MAX_BYTES", 8<<20)),
 		WALSync:         mqttui.WALSyncInterval,
 		WALSyncInterval: 200 * time.Millisecond,
-		DataMaxBytes:    512 << 20,
-		DataMaxAge:      24 * time.Hour,
+		WALMaxBytes:     int64(envInt("WAL_MAX_BYTES", 128<<20)),
+		DataMaxBytes:    int64(envInt("DATA_MAX_BYTES", 512<<20)),
+		DataMaxAge:      time.Duration(envInt("DATA_MAX_AGE_MINUTES", 60)) * time.Minute,
 		// A demo should not hold a session forever after the browser is closed.
 		SessionIdleTimeout: 10 * time.Minute,
 	}
@@ -107,6 +132,10 @@ func main() {
 	if err := mqttui.Register(mux, cfg); err != nil {
 		log.Fatalf("register mqttui: %v", err)
 	}
+	app := &demoApp{}
+	app.load.broker = presetBroker
+	mux.HandleFunc("/demo/load", app.handleLoad)
+	mux.HandleFunc("/demo/info", app.serveLoadInfo)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, prefix+"/", http.StatusFound)
 	})
@@ -121,6 +150,26 @@ func main() {
 
 	if env("DEMO_PUBLISH", "1") != "0" {
 		go runPublisher(presetBroker)
+	}
+
+	// Optional headless stress run: LOAD_RATE=3000 LOAD_SMALL_BYTES=1024 ...
+	if rate := envInt("LOAD_RATE", 0); rate > 0 {
+		loadCfg := loadConfig{
+			Rate:       rate,
+			SmallBytes: envInt("LOAD_SMALL_BYTES", 1024),
+			BigBytes:   envInt("LOAD_BIG_BYTES", 0),
+			BigEvery:   envInt("LOAD_BIG_EVERY", 0),
+		}
+		go func() {
+			for i := 0; i < 30; i++ {
+				if err := app.load.start(loadCfg); err == nil {
+					log.Printf("load generator started: %d msg/s small=%dB big=%dB every=%d", loadCfg.Rate, loadCfg.SmallBytes, loadCfg.BigBytes, loadCfg.BigEvery)
+					return
+				}
+				time.Sleep(time.Second)
+			}
+			log.Printf("load generator could not start")
+		}()
 	}
 	select {}
 }

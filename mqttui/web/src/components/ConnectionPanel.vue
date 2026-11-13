@@ -5,6 +5,7 @@
       <button class="action" :class="{ active: isSettings }" @click="go('/settings')">{{ $t('settings.settings') }}</button>
       <button class="action" :class="{ active: searchVisible }" @click="toggleSearch">{{ $t('common.search') }}</button>
       <button class="action" :class="{ active: isAbout }" @click="go('/about')">{{ $t('about.about') }}</button>
+      <button class="action" :class="{ active: showPerf }" @click="togglePerf">{{ $t('perf.title') }}</button>
     </div>
 
     <div v-show="searchVisible" class="panel-search">
@@ -38,6 +39,7 @@ import {
   markSeen,
   refreshConnections,
   setOrder,
+  setSetting,
 } from '../mqtt/store';
 import ConnectionsList from '../views/connections/ConnectionsList.vue';
 
@@ -78,6 +80,9 @@ export default {
     isAbout() {
       return this.$route.name === 'About';
     },
+    showPerf() {
+      return !!state.settings.showPerf;
+    },
   },
   watch: {
     currentId(id) {
@@ -115,6 +120,9 @@ export default {
     },
     reorder(ids) {
       setOrder(ids);
+    },
+    togglePerf() {
+      setSetting('showPerf', !state.settings.showPerf);
     },
     async remove(conn) {
       try {

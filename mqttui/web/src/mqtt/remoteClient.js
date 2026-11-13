@@ -9,6 +9,7 @@
 import * as api from './api';
 import MqttStream from './stream';
 import { base64Encode } from './format';
+import { bumpDropped } from './metrics';
 
 const EVENT_NAMES = ['connect', 'reconnect', 'close', 'disconnect', 'error', 'message', 'status', 'stats'];
 
@@ -202,6 +203,7 @@ export default class RemoteMqttClient {
       return;
     }
     if (frame.type === 'overflow') {
+      bumpDropped(frame.dropped || 0);
       this._emit('error', new Error('stream overflow: ' + frame.dropped + ' messages dropped'));
       return;
     }

@@ -126,6 +126,12 @@
             <el-option value="Base64" label="Base64" />
             <el-option value="Hex" label="Hex" />
           </el-select>
+          <el-select v-model="sample" size="mini" class="sample-select" @change="changeSample">
+            <el-option :value="1" :label="$t('message.sampleAll')" />
+            <el-option :value="10" label="1/10" />
+            <el-option :value="100" label="1/100" />
+            <el-option :value="1000" label="1/1000" />
+          </el-select>
 
           <span v-if="activeTopic" class="topic-filter-chip">
             <span class="chip-dot" :style="{ background: activeTopicColor }"></span>
@@ -205,6 +211,7 @@
 import * as api from '../../mqtt/api';
 import RemoteMqttClient from '../../mqtt/remoteClient';
 import * as pool from '../../mqtt/messages';
+import { bumpReceived } from '../../mqtt/metrics';
 import { state as store, colorOf, markSeen, refreshConnections } from '../../mqtt/store';
 import { loadSubs, saveSubs, mergeServerSubs, nextColor } from '../../mqtt/subs';
 import { matchTopic, matchSearchTopic } from '../../mqtt/topic';
@@ -238,6 +245,7 @@ export default {
       activeTopic: '',
       msgType: 'all',
       payloadType: 'Plaintext',
+      sample: 1,
       searchVisible: false,
       searchInput: '',
       searchTopic: '',
@@ -559,6 +567,7 @@ export default {
           return;
         }
         pool.appendRows(this.record.id, batch);
+        bumpReceived(batch.length);
         this.version++;
         markSeen(this.record.id);
       };

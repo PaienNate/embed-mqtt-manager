@@ -11,6 +11,7 @@ export const defaultSettings = {
   multiTopics: false,
   maxReconnectTimes: 0,
   topicWhitespaceDetection: false,
+  showPerf: false,
   maxPayloadDisplayKB: 64,
   showList: true,
 };

@@ -2025,3 +2025,104 @@ body.dark-mode {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Performance HUD (loaded from /demo/load when the demo host exposes it)
+// ---------------------------------------------------------------------------
+
+.perf-hud {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2500;
+  width: 268px;
+  padding: 8px 10px 10px;
+  background: $bg-panel;
+  border: 1px solid $border;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-size: 11.5px;
+  color: $text-default;
+
+  .hud-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    color: $text;
+    margin-bottom: 6px;
+  }
+
+  .hud-close {
+    border: 0;
+    background: transparent;
+    color: $text-light;
+    font-size: 15px;
+    cursor: pointer;
+
+    &:hover {
+      color: $danger;
+    }
+  }
+
+  .hud-grid {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    row-gap: 3px;
+
+    span {
+      color: $text-light;
+    }
+
+    b {
+      font-family: $mono;
+      font-weight: 600;
+      color: $text;
+      text-align: right;
+    }
+  }
+
+  .hud-load {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 8px;
+
+    button {
+      border: 1px solid $border;
+      background: $bg-alt;
+      color: $text-default;
+      border-radius: 5px;
+      font-size: 11px;
+      padding: 3px 6px;
+      margin: 0 4px 4px 0;
+      cursor: pointer;
+
+      &:hover {
+        border-color: $accent;
+        color: $accent;
+      }
+
+      &.danger:hover {
+        border-color: $danger;
+        color: $danger;
+      }
+    }
+  }
+
+  .hud-note {
+    margin-top: 2px;
+    color: $text-light;
+    font-size: 10.5px;
+    word-break: break-all;
+  }
+}
+
+body.dark-mode .perf-hud {
+  background: #232a34;
+  border-color: #333d4a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.sample-select {
+  width: 100px;
+}

@@ -78,6 +78,27 @@ docker build -t embed-mqtt-client:demo .
 docker run -d --name mqttui-demo -p 8099:8099 -p 1883:1883 -v mqttui-data:/data embed-mqtt-client:demo
 ```
 
+## 压测演示（性能 HUD）
+
+demo 镜像内置压测接口与页面 HUD：
+
+- 左侧文字按钮「性能」打开 HUD：FPS、DOM 节点数、JS 堆、UI 每秒接收、服务端每秒接收、
+  丢弃（服务端 / UI）、存储文件数与体积、内存池条数。
+- HUD 内置三档压测：`3K/s 小包`（1KB）、`1K/s 混合`（2KB + 每 100 条 512KB）、
+  `300/s 大包`（每 10 条 512KB，约 16MB/s），另有「停止压测」。
+- 也可直接调用接口（仅 demo 宿主提供，非 demo 宿主会返回 404，HUD 会提示）：
+
+```bash
+curl -X POST localhost:8099/demo/load -H 'Content-Type: application/json' \
+     -d '{"rate":3000,"smallBytes":1024,"bigBytes":0,"bigEvery":0}'
+curl localhost:8099/demo/load          # 状态
+curl -X DELETE localhost:8099/demo/load # 停止
+```
+
+- 开机自启：`LOAD_RATE` / `LOAD_SMALL_BYTES` / `LOAD_BIG_BYTES` / `LOAD_BIG_EVERY`。
+- 高码率下把消息工具栏的「采样」调到 1/10 或 1/100：只降低浏览器渲染频率，服务端仍全量
+  落盘；「最大 Payload 显示大小」控制单条渲染上限（默认 64KB）。
+
 ## 配置要点
 
 | 字段 | 默认 | 说明 |
