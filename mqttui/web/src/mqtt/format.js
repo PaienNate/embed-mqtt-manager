@@ -155,6 +155,29 @@ export function formatTime(ns) {
   );
 }
 
+// displayPayload renders one message body for the chat-style item: JSON is
+// pretty printed, Base64/Hex are shown as-is, everything else as text.
+export function displayPayload(message, type) {
+  if (!message) {
+    return '';
+  }
+  if (type === 'Base64') {
+    return message.payload || '';
+  }
+  if (type === 'Hex') {
+    return hexDump(message, 1024);
+  }
+  const text = payloadText(message);
+  if (type === 'JSON') {
+    try {
+      return JSON.stringify(JSON.parse(text), null, 2);
+    } catch (err) {
+      return text;
+    }
+  }
+  return text;
+}
+
 export function truncate(text, max) {
   if (!text) {
     return '';

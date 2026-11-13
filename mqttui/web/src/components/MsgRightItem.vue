@@ -1,0 +1,33 @@
+<template>
+  <div class="msg-right-item">
+    <div class="right-payload payload" @contextmenu.prevent="$emit('contextmenu', $event)">
+      <p class="right-info">
+        <span class="topic">Topic: {{ message.topic }}</span>
+        <span class="qos">QoS: {{ message.qos }}</span>
+        <span v-if="message.retain" class="retain">Retained</span>
+      </p>
+      <pre>{{ payload }}</pre>
+    </div>
+    <p class="right-time time">{{ time }}</p>
+  </div>
+</template>
+
+<script>
+import { displayPayload, formatTime } from '../mqtt/format';
+
+export default {
+  name: 'MsgRightItem',
+  props: {
+    message: { type: Object, required: true },
+    payloadType: { type: String, default: 'Plaintext' },
+  },
+  computed: {
+    payload() {
+      return displayPayload(this.message, this.payloadType);
+    },
+    time() {
+      return formatTime(this.message.ts);
+    },
+  },
+};
+</script>

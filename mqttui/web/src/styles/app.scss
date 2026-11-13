@@ -1489,3 +1489,178 @@ body.dark-mode {
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Chat-style message bubbles (MQTTX layout, not a table)
+// ---------------------------------------------------------------------------
+
+.message-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+
+  .scroller {
+    height: 100%;
+  }
+
+  .empty {
+    padding: 48px 12px;
+    text-align: center;
+    color: $text-light;
+  }
+
+  &.scrolling .scroller::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &.scrolling .scroller::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  &.still .scroller::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.msg-left-item,
+.msg-right-item {
+  position: relative;
+  padding: 3px 0 8px;
+
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: $mono;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .payload {
+    display: inline-block;
+    min-height: 40px;
+    max-width: 85%;
+    margin-top: 8px;
+    padding: 10px 14px;
+    text-align: left;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .left-info,
+  .right-info {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .topic {
+    margin-right: 12px;
+  }
+
+  .qos {
+    font-weight: 400;
+  }
+
+  .retain {
+    margin-left: 12px;
+    padding: 1px 8px;
+    border-radius: 8px;
+    background: $warning;
+    color: #fff;
+    font-size: 10.5px;
+  }
+
+  .truncated {
+    margin-left: 8px;
+    color: $danger;
+    font-size: 10.5px;
+  }
+
+  .time {
+    margin-top: 4px;
+    color: $text-light;
+    font-size: 11px;
+  }
+}
+
+.msg-left-item {
+  text-align: left;
+
+  .left-payload {
+    margin-left: 10px;
+    background: $bg-alt;
+    border: 1px solid $border;
+    border-radius: 0 10px 10px 10px;
+  }
+
+  .left-info {
+    color: $text;
+
+    .qos {
+      color: $text-light;
+    }
+  }
+
+  .left-time {
+    margin-left: 10px;
+  }
+
+  .topic-color {
+    position: absolute;
+    left: 0;
+    top: 28px;
+    width: 4px;
+    min-height: 22px;
+    height: calc(100% - 68px);
+    border-radius: 8px;
+  }
+}
+
+.msg-right-item {
+  text-align: right;
+
+  .right-payload {
+    background: $success;
+    border-radius: 10px 0 10px 10px;
+  }
+
+  .right-info {
+    color: #fff;
+
+    .qos {
+      color: rgba(255, 255, 255, 0.78);
+    }
+  }
+
+  .right-payload pre {
+    color: #fff;
+  }
+
+  .right-time {
+    text-align: right;
+  }
+}
+
+body.dark-mode {
+  .msg-left-item .left-payload {
+    background: #2b3442;
+    border-color: #333d4a;
+  }
+
+  .msg-left-item .left-info {
+    color: #e6e9ee;
+  }
+
+  .message-list.scrolling .scroller::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}

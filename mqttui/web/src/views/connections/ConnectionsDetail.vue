@@ -101,6 +101,7 @@
           :payload-type="payloadType"
           :auto-scroll="settings.autoScroll"
           :auto-scroll-interval="settings.autoScrollInterval"
+          :subscriptions="subs"
           @select="openDetail"
           @contextmenu="openMessageMenu"
         />
