@@ -146,7 +146,8 @@
         <div class="row"><span class="label">{{ $t('message.qos') }}</span><span class="value">{{ detailMessage.qos }}</span></div>
         <div class="row"><span class="label">{{ $t('message.retain') }}</span><span class="value">{{ detailMessage.retain ? $t('common.yes') : $t('common.no') }}</span></div>
         <div class="section">{{ $t('message.plaintext') }}</div>
-        <pre class="payload-box">{{ detailText }}</pre>
+        <pre v-if="detailHighlighted" class="payload-box hljs"><code v-html="detailHighlighted"></code></pre>
+        <pre v-else class="payload-box">{{ detailText }}</pre>
         <div class="section">Base64</div>
         <pre class="payload-box">{{ detailMessage.payload }}</pre>
         <div class="section">Hex</div>
@@ -164,6 +165,7 @@ import { state as store, colorOf, markSeen, refreshConnections } from '../../mqt
 import { loadSubs, saveSubs, mergeServerSubs, nextColor } from '../../mqtt/subs';
 import { matchTopic } from '../../mqtt/topic';
 import { base64Encode, payloadText, hexDump, formatTime, formatBytes } from '../../mqtt/format';
+import { highlightJSON, looksLikeJSON } from '../../mqtt/highlight';
 import MessageList from '../../components/MessageList.vue';
 import MsgTypeTabs from '../../components/MsgTypeTabs.vue';
 import MsgPublish from '../../components/MsgPublish.vue';
@@ -261,6 +263,13 @@ export default {
     },
     detailHex() {
       return this.detailMessage ? hexDump(this.detailMessage, 1024) : '';
+    },
+    detailHighlighted() {
+      if (!this.detailMessage) {
+        return '';
+      }
+      const text = payloadText(this.detailMessage);
+      return looksLikeJSON(text) ? highlightJSON(text) : '';
     },
   },
   created() {

@@ -6,7 +6,8 @@
         <span class="qos">QoS: {{ message.qos }}</span>
         <span v-if="message.retain" class="retain">Retained</span>
       </p>
-      <pre>{{ payload }}</pre>
+      <pre v-if="highlighted" class="hljs"><code v-html="highlighted"></code></pre>
+      <pre v-else>{{ payload }}</pre>
     </div>
     <p class="right-time time">{{ time }}</p>
   </div>
@@ -14,6 +15,7 @@
 
 <script>
 import { displayPayload, formatTime } from '../mqtt/format';
+import { highlightJSON } from '../mqtt/highlight';
 
 export default {
   name: 'MsgRightItem',
@@ -27,6 +29,12 @@ export default {
     },
     time() {
       return formatTime(this.message.ts);
+    },
+    highlighted() {
+      if (this.payloadType !== 'JSON') {
+        return '';
+      }
+      return highlightJSON(this.payload);
     },
   },
 };

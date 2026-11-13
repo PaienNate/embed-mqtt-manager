@@ -1664,3 +1664,86 @@ body.dark-mode {
     background: rgba(255, 255, 255, 0.22);
   }
 }
+
+// ---------------------------------------------------------------------------
+// JSON syntax highlighting (highlight.js core, JSON grammar only)
+// ---------------------------------------------------------------------------
+
+.payload pre.hljs,
+.message-detail pre.hljs {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+
+.payload pre.hljs code,
+.message-detail pre.hljs code {
+  font-family: $mono;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.hljs-attr {
+  color: #2f7fd8;
+}
+
+.hljs-string {
+  color: #2f9e6b;
+}
+
+.hljs-number {
+  color: #b0662c;
+}
+
+.hljs-literal {
+  color: #8e6ad8;
+}
+
+.hljs-punctuation {
+  color: #8a9099;
+}
+
+// The published bubble has a green background, so tokens need light colours.
+.msg-right-item .hljs-attr {
+  color: #eaf7ff;
+}
+
+.msg-right-item .hljs-string {
+  color: #ffffff;
+}
+
+.msg-right-item .hljs-number {
+  color: #ffe9a8;
+}
+
+.msg-right-item .hljs-literal {
+  color: #ffd6f0;
+}
+
+.msg-right-item .hljs-punctuation {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+body.dark-mode {
+  .hljs-attr {
+    color: #7fb3ef;
+  }
+
+  .hljs-string {
+    color: #6fd3a5;
+  }
+
+  .hljs-number {
+    color: #e0b072;
+  }
+
+  .hljs-literal {
+    color: #b79cf0;
+  }
+
+  .hljs-punctuation {
+    color: #8b93a1;
+  }
+}
