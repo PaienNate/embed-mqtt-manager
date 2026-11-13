@@ -1,22 +1,47 @@
 <template>
   <div class="connections-detail">
     <div class="connections-topbar">
-      <div class="connection-head">
-        <span class="color-dot" :style="{ background: color }"></span>
-        <h2 class="title-name" :class="{ offline: state !== 'connected' }">{{ record.name }}</h2>
-        <el-tag size="mini" :type="stateTagType">{{ stateText }}</el-tag>
-        <span class="broker">{{ record.broker }}</span>
-        <div class="head-actions">
-          <el-button
-            v-if="state !== 'connected'"
-            type="primary"
-            size="mini"
-            :loading="busy"
-            :disabled="readOnly"
-            @click="openInfo"
-          >{{ $t('common.connect') }}</el-button>
-          <el-button v-else size="mini" :loading="busy" :disabled="readOnly" @click="disconnect">{{ $t('common.disconnect') }}</el-button>
-          <el-button v-if="record.source === 'store' && !readOnly" size="mini" icon="el-icon-edit" @click="edit"></el-button>
+      <div class="topbar">
+        <div class="connection-head">
+          <el-tooltip v-if="!showList" :content="$t('connection.showList')" placement="bottom" :open-delay="400">
+            <a class="show-connections-button" href="javascript:;" @click="showConnections">
+              <i class="el-icon-d-arrow-right"></i>
+            </a>
+          </el-tooltip>
+          <h2 class="title-name" :class="{ offline: state !== 'connected' }">{{ record.name }}</h2>
+          <a
+            class="collapse-btn"
+            :class="{ collapsed: !showClientInfo }"
+            href="javascript:;"
+            :title="showClientInfo ? $t('connection.collapse') : $t('connection.expand')"
+            @click="toggleClientInfo"
+          >
+            <i class="el-icon-d-arrow-left"></i>
+          </a>
+          <el-tag size="mini" :type="stateTagType">{{ stateText }}</el-tag>
+          <span class="broker">{{ record.broker }}</span>
+        </div>
+        <div class="connection-tail">
+          <template v-if="!showClientInfo">
+            <el-button
+              v-if="state !== 'connected'"
+              type="primary"
+              size="mini"
+              :loading="busy"
+              :disabled="readOnly"
+              @click="showClientInfo = true"
+            >{{ $t('common.connect') }}</el-button>
+            <el-button v-else size="mini" :loading="busy" :disabled="readOnly" @click="disconnect">{{ $t('common.disconnect') }}</el-button>
+          </template>
+          <el-tooltip :content="$t('common.edit')" placement="bottom" :open-delay="400">
+            <el-button
+              v-if="record.source === 'store' && !readOnly"
+              size="mini"
+              icon="el-icon-edit"
+              :disabled="state === 'connected'"
+              @click="edit"
+            ></el-button>
+          </el-tooltip>
           <el-tooltip :content="$t('subscription.title')" placement="bottom" :open-delay="400">
             <el-button size="mini" icon="el-icon-tickets" @click="subsVisible = !subsVisible"></el-button>
           </el-tooltip>
@@ -27,6 +52,7 @@
               <el-dropdown-item command="disconnect" :disabled="state !== 'connected'">
                 {{ $t('common.disconnect') }}
               </el-dropdown-item>
+              <el-dropdown-item command="clear">{{ $t('message.clear') }}</el-dropdown-item>
               <el-dropdown-item command="delete" divided :disabled="record.source !== 'store' || readOnly">
                 {{ $t('connection.deleteConnect') }}
               </el-dropdown-item>
@@ -34,6 +60,41 @@
           </el-dropdown>
         </div>
       </div>
+
+      <el-collapse-transition>
+        <connection-info
+          v-show="showClientInfo"
+          :record="record"
+          :connected="state === 'connected'"
+          :loading="busy"
+          :name-editable="record.source === 'store' && !readOnly"
+          @connect="onInfoConnect"
+          @disconnect="disconnect"
+          @cancel="showClientInfo = false"
+        />
+      </el-collapse-transition>
+
+      <el-collapse-transition>
+        <div v-show="searchVisible" class="connections-search">
+          <el-input
+            ref="searchInput"
+            v-model="searchInput"
+            size="small"
+            clearable
+            :placeholder="$t('connection.searchByTopic')"
+            @keyup.enter.native="applySearch"
+            @keyup.esc.native="closeSearch"
+          >
+            <a class="search-btn" slot="suffix" href="javascript:;" @click="applySearch">
+              <i class="el-icon-search"></i>
+            </a>
+          </el-input>
+          <a class="close-search" href="javascript:;" @click="closeSearch">
+            <i class="el-icon-circle-close"></i>
+          </a>
+        </div>
+      </el-collapse-transition>
+
       <div class="connection-meta">
         <span v-if="status.lastError" class="error">{{ status.lastError }}</span>
         <span v-else>Client ID: {{ record.clientId || 'auto' }}</span>
@@ -75,24 +136,17 @@
             <button type="button" class="chip-clear" @click="clearTopic"><i class="el-icon-close"></i></button>
           </span>
 
+          <span v-if="searchTopic" class="topic-filter-chip search-chip">
+            <i class="el-icon-search chip-icon"></i>
+            <span class="chip-value" :title="searchTopic">{{ searchTopic }}</span>
+            <button type="button" class="chip-clear" @click="closeSearch"><i class="el-icon-close"></i></button>
+          </span>
+
           <msg-type-tabs v-model="msgType" />
 
           <span class="grow"></span>
-          <el-button v-if="searchMode" size="mini" @click="exitSearch">{{ $t('message.exitSearch') }}</el-button>
-          <el-button size="mini" icon="el-icon-search" @click="toggleSearch">{{ $t('common.search') }}</el-button>
           <el-button size="mini" icon="el-icon-download" @click="exportMessages">{{ $t('message.export') }}</el-button>
           <el-button size="mini" icon="el-icon-delete" :disabled="readOnly" @click="clearHistory">{{ $t('message.clear') }}</el-button>
-        </div>
-
-        <div v-if="searchVisible" class="search-bar">
-          <el-input
-            v-model="searchText"
-            size="mini"
-            clearable
-            :placeholder="$t('message.searchPlaceholder')"
-            @keyup.enter.native="doSearch"
-          />
-          <el-button size="mini" type="primary" @click="doSearch">{{ $t('common.search') }}</el-button>
         </div>
 
         <message-list
@@ -121,15 +175,6 @@
         @published="onPublished"
       />
     </div>
-
-    <connection-info
-      :visible.sync="infoVisible"
-      :record="record"
-      :state="state"
-      :loading="busy"
-      @connect="onInfoConnect"
-      @disconnect="disconnect"
-    />
 
     <contextmenu :visible.sync="messageMenuVisible" :x="menuX" :y="menuY">
       <a class="context-menu__item" @click="copyPayload">{{ $t('message.copyPayload') }}</a>
@@ -161,9 +206,9 @@
 import * as api from '../../mqtt/api';
 import RemoteMqttClient from '../../mqtt/remoteClient';
 import * as pool from '../../mqtt/messages';
-import { state as store, colorOf, markSeen, refreshConnections } from '../../mqtt/store';
+import { state as store, colorOf, markSeen, refreshConnections, setSetting } from '../../mqtt/store';
 import { loadSubs, saveSubs, mergeServerSubs, nextColor } from '../../mqtt/subs';
-import { matchTopic } from '../../mqtt/topic';
+import { matchTopic, matchSearchTopic } from '../../mqtt/topic';
 import { base64Encode, payloadText, hexDump, formatTime, formatBytes } from '../../mqtt/format';
 import { highlightJSON, looksLikeJSON } from '../../mqtt/highlight';
 import MessageList from '../../components/MessageList.vue';
@@ -188,16 +233,15 @@ export default {
       storage: null,
       counters: { received: 0, bytesIn: 0, dropped: 0 },
       busy: false,
-      infoVisible: false,
+      showClientInfo: true,
       subsVisible: true,
       subs: [],
       activeTopic: '',
       msgType: 'all',
       payloadType: 'Plaintext',
       searchVisible: false,
-      searchText: '',
-      searchMode: false,
-      searchResults: [],
+      searchInput: '',
+      searchTopic: '',
       version: 0,
       pending: [],
       rafScheduled: false,
@@ -238,6 +282,9 @@ export default {
     settings() {
       return store.settings;
     },
+    showList() {
+      return store.settings.showList !== false;
+    },
     readOnly() {
       return api.isReadOnly();
     },
@@ -247,7 +294,7 @@ export default {
     },
     visibleMessages() {
       this.version;
-      let list = this.searchMode ? this.searchResults : pool.rows(this.record.id);
+      let list = pool.rows(this.record.id);
       if (this.msgType === 'received') {
         list = list.filter((m) => !m.out);
       } else if (this.msgType === 'published') {
@@ -255,6 +302,9 @@ export default {
       }
       if (this.activeTopic) {
         list = list.filter((m) => matchTopic(this.activeTopic, m.topic));
+      }
+      if (this.searchTopic) {
+        list = list.filter((m) => matchSearchTopic(m.topic, this.searchTopic));
       }
       return list.slice();
     },
@@ -291,11 +341,12 @@ export default {
         if (st && st.state === 'connected') {
           this.client.openStream();
           this.applySubscriptions();
+          this.showClientInfo = false;
         }
       })
       .catch(() => this.loadHistory());
     if (this.connectOnOpen) {
-      this.infoVisible = true;
+      this.showClientInfo = true;
     }
   },
   beforeDestroy() {
@@ -306,6 +357,12 @@ export default {
   methods: {
     formatTime,
     formatBytes,
+    toggleClientInfo() {
+      this.showClientInfo = !this.showClientInfo;
+    },
+    showConnections() {
+      setSetting('showList', true);
+    },
     applyStatus(st) {
       if (!st) {
         return;
@@ -334,24 +391,42 @@ export default {
         this.storage = frame.storage;
       }
     },
-    openInfo() {
-      this.infoVisible = true;
-    },
-    async onInfoConnect(overrides) {
+    async onInfoConnect(form) {
       this.busy = true;
       try {
-        const payload = Object.assign({}, overrides, {
+        if (
+          this.record.source === 'store' &&
+          form.name &&
+          form.name !== this.record.name &&
+          !this.readOnly
+        ) {
+          try {
+            await api.updateConnection(this.record.id, this.recordUpdateBody(form.name));
+            await refreshConnections();
+          } catch (err) {
+            this.$message.error(api.errorText(err));
+          }
+        }
+        const overrides = {
+          clientId: form.clientId,
+          username: form.username,
+          keepAliveSeconds: form.keepAliveSeconds,
+          cleanSession: form.cleanSession,
           disableAutoResub: !this.settings.autoResub,
           maxReconnectAttempts: Number(this.settings.maxReconnectTimes) || 0,
-        });
-        const res = await this.client.connect(payload);
+        };
+        if (form.password !== '') {
+          overrides.password = form.password;
+        }
+        const res = await this.client.connect(overrides);
         if (res && res.status) {
           this.applyStatus(res.status);
         }
         if (res && res.ok === false) {
           this.$message.error(res.error || this.$t('connection.connectFailed'));
         } else {
-          this.infoVisible = false;
+          // MQTTX collapses the info panel once the client is connected.
+          this.showClientInfo = false;
           await this.applySubscriptions();
           await this.refreshStatus();
         }
@@ -361,13 +436,34 @@ export default {
         this.busy = false;
       }
     },
+    recordUpdateBody(name) {
+      const rec = this.record;
+      const body = {
+        name: name,
+        broker: rec.broker,
+        clientId: rec.clientId || '',
+        username: rec.username || '',
+        keepAliveSeconds: rec.keepAliveSeconds || 60,
+        connectTimeoutSeconds: rec.connectTimeoutSeconds || 10,
+        cleanSession: rec.cleanSession !== false,
+        autoReconnect: rec.autoReconnect !== false,
+        reconnectPeriodSeconds: rec.reconnectPeriodSeconds || 5,
+      };
+      if (rec.tls) {
+        body.tls = rec.tls;
+      }
+      if (rec.will) {
+        body.will = rec.will;
+      }
+      return body;
+    },
     async disconnect() {
       this.busy = true;
       try {
         await api.disconnect(this.record.id);
         this.client.closeStream();
         this.status = Object.assign({}, this.status, { state: 'disconnected' });
-        this.infoVisible = false;
+        this.showClientInfo = true;
         await refreshConnections();
       } catch (err) {
         this.$message.error(api.errorText(err));
@@ -393,12 +489,31 @@ export default {
     },
     onCommand(command) {
       if (command === 'search') {
-        this.searchVisible = true;
+        this.openSearch();
       } else if (command === 'disconnect') {
         this.disconnect();
+      } else if (command === 'clear') {
+        this.clearHistory();
       } else if (command === 'delete') {
         this.remove();
       }
+    },
+    openSearch() {
+      this.searchVisible = true;
+      this.$nextTick(() => {
+        const input = this.$refs.searchInput;
+        if (input && input.focus) {
+          input.focus();
+        }
+      });
+    },
+    applySearch() {
+      this.searchTopic = (this.searchInput || '').trim();
+    },
+    closeSearch() {
+      this.searchVisible = false;
+      this.searchInput = '';
+      this.searchTopic = '';
     },
     async refreshStatus() {
       try {
@@ -414,7 +529,6 @@ export default {
         const rows = await api.messages(this.record.id, { limit: 200 });
         pool.setRows(this.record.id, rows);
         this.version++;
-        this.searchMode = false;
         this.$nextTick(() => {
           if (this.$refs.messages) {
             this.$refs.messages.scrollToBottom();
@@ -435,7 +549,7 @@ export default {
         this.rafScheduled = false;
         const batch = this.pending;
         this.pending = [];
-        if (!batch.length || this.searchMode) {
+        if (!batch.length) {
           return;
         }
         pool.appendRows(this.record.id, batch);
@@ -490,10 +604,7 @@ export default {
       }
       this.subs = this.subs.concat([sub]);
       saveSubs(this.record.id, this.subs);
-      if (this.state === 'connected') {
-        if (sub.disabled) {
-          return;
-        }
+      if (this.state === 'connected' && !sub.disabled) {
         try {
           await api.subscribe(this.record.id, [{ topic: sub.topic, qos: sub.qos || 0 }]);
           this.$message.success(this.$t('subscription.added'));
@@ -564,7 +675,6 @@ export default {
         return;
       }
       this.activeTopic = topic;
-      this.searchMode = false;
       if (this.client) {
         this.client.setTopicFilter(topic);
       }
@@ -575,33 +685,6 @@ export default {
         this.client.setTopicFilter('');
       }
     },
-    toggleSearch() {
-      this.searchVisible = !this.searchVisible;
-      if (!this.searchVisible && this.searchMode) {
-        this.exitSearch();
-      }
-    },
-    async doSearch() {
-      const text = (this.searchText || '').trim();
-      if (!text) {
-        this.exitSearch();
-        return;
-      }
-      try {
-        const rows = await api.searchMessages(this.record.id, { topic: text, limit: 200 });
-        this.searchResults = rows.map((r) => Object.freeze(r));
-        this.searchMode = true;
-        this.version++;
-      } catch (err) {
-        this.$message.error(api.errorText(err));
-      }
-    },
-    exitSearch() {
-      this.searchMode = false;
-      this.searchResults = [];
-      this.searchText = '';
-      this.loadHistory();
-    },
     async clearHistory() {
       try {
         await this.$confirm(this.$t('message.clearConfirm'), 'MQTT', { type: 'warning' });
@@ -611,8 +694,6 @@ export default {
       try {
         await api.clearMessages(this.record.id);
         pool.clearPool(this.record.id);
-        this.searchMode = false;
-        this.searchResults = [];
         this.version++;
       } catch (err) {
         this.$message.error(api.errorText(err));
@@ -710,9 +791,6 @@ export default {
       this.detailVisible = true;
     },
     async loadMore() {
-      if (this.searchMode) {
-        return;
-      }
       const first = pool.firstSeq(this.record.id);
       if (!first || first <= 0) {
         return;

@@ -1,5 +1,25 @@
 // Topic matching for the client-side "only this topic" filter. Mirrors the Go
 // matcher: '+' is one level, '#' is the rest.
+// matchSearchTopic mirrors MQTTX's topic search: lower case, strip spaces and
+// treat the query as a regular expression with the special characters escaped.
+export function matchSearchTopic(topic, query) {
+  if (!query) {
+    return true;
+  }
+  const key = String(topic || '')
+    .toLowerCase()
+    .replace(/\s+/g, '');
+  const needle = String(query)
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  try {
+    return new RegExp(needle).test(key);
+  } catch (err) {
+    return key.indexOf(needle) >= 0;
+  }
+}
+
 export function matchTopic(pattern, topic) {
   if (!pattern) {
     return true;

@@ -1747,3 +1747,134 @@ body.dark-mode {
     color: #8b93a1;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Top bar: collapsible connection info + topic search (MQTTX layout)
+// ---------------------------------------------------------------------------
+
+.connections-detail .connections-topbar {
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .connection-tail {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+
+    > * {
+      margin-left: 6px;
+    }
+  }
+
+  .show-connections-button,
+  .collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    border-radius: 5px;
+    color: $text-light;
+    text-decoration: none;
+
+    &:hover {
+      background: $bg-hover;
+      color: $text;
+    }
+  }
+
+  .collapse-btn i {
+    transition: transform 0.2s ease;
+  }
+
+  .collapse-btn.collapsed i {
+    transform: rotate(-90deg);
+  }
+
+  .connections-search {
+    display: flex;
+    align-items: center;
+    margin-top: 8px;
+
+    .el-input {
+      flex: 1;
+    }
+
+    .search-btn {
+      color: $text-light;
+      cursor: pointer;
+
+      &:hover {
+        color: $accent;
+      }
+    }
+
+    .close-search {
+      margin-left: 8px;
+      color: $text-light;
+      font-size: 16px;
+
+      &:hover {
+        color: $danger;
+      }
+    }
+  }
+}
+
+.connection-info {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed $border;
+
+  .info-form {
+    .el-form-item {
+      margin-bottom: 6px;
+    }
+
+    .el-form-item__label {
+      line-height: 18px;
+      padding-bottom: 2px;
+    }
+  }
+
+  .info-actions {
+    display: flex;
+    align-items: center;
+
+    .el-button + .el-button {
+      margin-left: 8px;
+    }
+  }
+
+  .client-id-refresh {
+    cursor: pointer;
+    color: $text-light;
+
+    &:hover {
+      color: $accent;
+    }
+
+    &.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.topic-filter-chip.search-chip {
+  .chip-icon {
+    margin-right: 5px;
+    color: $text-light;
+    font-size: 11px;
+  }
+}
+
+body.dark-mode {
+  .connection-info {
+    border-color: #333d4a;
+  }
+}

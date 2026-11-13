@@ -1,69 +1,113 @@
 <template>
-  <el-dialog
-    :visible="visible"
-    :title="$t('connection.connectTitle')"
-    width="620px"
-    :close-on-click-modal="false"
-    @update:visible="$emit('update:visible', $event)"
-    @open="reset"
-  >
-    <el-form label-width="120px" size="small">
-      <el-form-item :label="$t('common.name')">
-        <el-input :value="record.name" disabled />
-      </el-form-item>
-      <el-form-item label="Client ID">
-        <el-input v-model="form.clientId" :disabled="connected" />
-      </el-form-item>
-      <el-form-item :label="$t('connection.username')">
-        <el-input v-model="form.username" :disabled="connected" />
-      </el-form-item>
-      <el-form-item :label="$t('connection.password')">
-        <el-input
-          v-model="form.password"
-          type="password"
-          show-password
-          :placeholder="$t('connection.passwordKeep')"
-          :disabled="connected"
-        />
-      </el-form-item>
-      <el-form-item :label="$t('connection.keepAlive')">
-        <el-input-number v-model="form.keepAliveSeconds" :min="0" :max="3600" :disabled="connected" controls-position="right" />
-      </el-form-item>
-      <el-form-item :label="$t('connection.cleanSession')">
-        <el-switch v-model="form.cleanSession" :disabled="connected" />
-      </el-form-item>
+  <div class="connection-info">
+    <el-form label-position="top" size="mini" class="info-form">
+      <el-row :gutter="16">
+        <el-col :span="8">
+          <el-form-item :label="$t('common.name')">
+            <el-input v-model="form.name" :disabled="connected || !nameEditable" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="Client ID">
+            <el-input v-model="form.clientId" :disabled="connected">
+              <i
+                slot="suffix"
+                class="el-icon-refresh client-id-refresh"
+                :class="{ disabled: connected }"
+                :title="$t('connection.refreshClientId')"
+                @click="refreshClientID"
+              ></i>
+            </el-input>
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item :label="$t('connection.username')">
+            <el-input v-model="form.username" :disabled="connected" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item :label="$t('connection.password')">
+            <el-input
+              v-model="form.password"
+              type="password"
+              show-password
+              :placeholder="$t('connection.passwordKeep')"
+              :disabled="connected"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item :label="$t('connection.keepAlive')">
+            <el-input-number
+              v-model="form.keepAliveSeconds"
+              :min="0"
+              :max="3600"
+              controls-position="right"
+              :disabled="connected"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item :label="$t('connection.cleanSession')">
+            <el-checkbox v-model="form.cleanSession" :disabled="connected" border>
+              {{ form.cleanSession ? 'true' : 'false' }}
+            </el-checkbox>
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <div class="info-actions">
+        <el-button
+          v-if="!connected"
+          type="primary"
+          size="mini"
+          icon="el-icon-caret-right"
+          :loading="loading"
+          @click="submit"
+        >{{ $t('common.connect') }}</el-button>
+        <el-button
+          v-else
+          type="danger"
+          size="mini"
+          icon="el-icon-switch-button"
+          :loading="loading"
+          @click="$emit('disconnect')"
+        >{{ $t('common.disconnect') }}</el-button>
+        <el-button size="mini" @click="$emit('cancel')">{{ $t('common.cancel') }}</el-button>
+      </div>
     </el-form>
-    <span slot="footer">
-      <el-button @click="$emit('update:visible', false)">{{ $t('common.cancel') }}</el-button>
-      <el-button v-if="connected" type="danger" @click="$emit('disconnect')">{{ $t('common.disconnect') }}</el-button>
-      <el-button v-else type="primary" :loading="loading" @click="submit">{{ $t('common.connect') }}</el-button>
-    </span>
-  </el-dialog>
+  </div>
 </template>
 
 <script>
+// Inline, collapsible "connection info" panel of the detail page — the same
+// place MQTTX puts it: under the top bar, open by default, collapsed after a
+// successful connect.
 export default {
   name: 'ConnectionInfo',
   props: {
-    visible: { type: Boolean, default: false },
     record: { type: Object, required: true },
-    state: { type: String, default: 'idle' },
+    connected: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
+    nameEditable: { type: Boolean, default: true },
   },
   data() {
     return {
-      form: { clientId: '', username: '', password: '', keepAliveSeconds: 60, cleanSession: true },
+      form: { name: '', clientId: '', username: '', password: '', keepAliveSeconds: 60, cleanSession: true },
     };
   },
-  computed: {
-    connected() {
-      return this.state === 'connected';
+  watch: {
+    record: {
+      immediate: true,
+      handler() {
+        this.reset();
+      },
     },
   },
   methods: {
     reset() {
       const rec = this.record || {};
       this.form = {
+        name: rec.name || '',
         clientId: rec.clientId || '',
         username: rec.username || '',
         password: '',
@@ -71,17 +115,19 @@ export default {
         cleanSession: rec.cleanSession !== false,
       };
     },
-    submit() {
-      const overrides = {
-        clientId: this.form.clientId,
-        username: this.form.username,
-        keepAliveSeconds: this.form.keepAliveSeconds,
-        cleanSession: this.form.cleanSession,
-      };
-      if (this.form.password !== '') {
-        overrides.password = this.form.password;
+    refreshClientID() {
+      if (this.connected) {
+        return;
       }
-      this.$emit('connect', overrides);
+      let id = '';
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      for (let i = 0; i < 12; i++) {
+        id += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      this.form.clientId = id;
+    },
+    submit() {
+      this.$emit('connect', Object.assign({}, this.form));
     },
   },
 };
