@@ -22,10 +22,11 @@ export default {
   props: {
     message: { type: Object, required: true },
     payloadType: { type: String, default: 'Plaintext' },
+    maxPayload: { type: Number, default: 0 },
   },
   computed: {
     payload() {
-      return displayPayload(this.message, this.payloadType);
+      return displayPayload(this.message, this.payloadType, this.maxPayload);
     },
     time() {
       return formatTime(this.message.ts);

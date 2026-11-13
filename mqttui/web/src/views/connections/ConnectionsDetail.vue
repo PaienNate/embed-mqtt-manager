@@ -114,6 +114,7 @@
         :subs="subs"
         :active-topic="activeTopic"
         :disabled="readOnly"
+        :whitespace-detection="settings.topicWhitespaceDetection"
         @add="addSub"
         @edit="editSub"
         @delete="deleteSub"
@@ -121,7 +122,8 @@
         @select="selectTopic"
       />
 
-      <div class="messages-area">
+      <div class="messages-column">
+        <div class="messages-area">
         <div class="filter-bar">
           <el-select v-model="payloadType" size="mini" class="payload-type">
             <el-option value="Plaintext" :label="$t('message.plaintext')" />
@@ -153,27 +155,29 @@
           ref="messages"
           :messages="visibleMessages"
           :payload-type="payloadType"
+          :max-payload="maxPayloadBytes"
           :auto-scroll="settings.autoScroll"
           :auto-scroll-interval="settings.autoScrollInterval"
           :subscriptions="subs"
           @select="openDetail"
           @contextmenu="openMessageMenu"
         />
-      </div>
-    </div>
+        </div>
 
-    <div class="connections-footer">
-      <div class="publish-toggle" @click="publishCollapsed = !publishCollapsed">
-        <i :class="publishCollapsed ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
-        {{ $t('publish.title') }}
+        <div class="connections-footer">
+          <div class="publish-toggle" @click="publishCollapsed = !publishCollapsed">
+            <i :class="publishCollapsed ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+            {{ $t('publish.title') }}
+          </div>
+          <msg-publish
+            v-show="!publishCollapsed"
+            :client="client"
+            :disabled="state !== 'connected' || readOnly"
+            :multi-topics="settings.multiTopics"
+            @published="onPublished"
+          />
+        </div>
       </div>
-      <msg-publish
-        v-show="!publishCollapsed"
-        :client="client"
-        :disabled="state !== 'connected' || readOnly"
-        :multi-topics="settings.multiTopics"
-        @published="onPublished"
-      />
     </div>
 
     <contextmenu :visible.sync="messageMenuVisible" :x="menuX" :y="menuY">
@@ -194,7 +198,7 @@
         <pre v-if="detailHighlighted" class="payload-box hljs"><code v-html="detailHighlighted"></code></pre>
         <pre v-else class="payload-box">{{ detailText }}</pre>
         <div class="section">Base64</div>
-        <pre class="payload-box">{{ detailMessage.payload }}</pre>
+        <pre class="payload-box">{{ detailBase64 }}</pre>
         <div class="section">Hex</div>
         <pre class="payload-box">{{ detailHex }}</pre>
       </div>
@@ -209,7 +213,7 @@ import * as pool from '../../mqtt/messages';
 import { state as store, colorOf, markSeen, refreshConnections, setSetting } from '../../mqtt/store';
 import { loadSubs, saveSubs, mergeServerSubs, nextColor } from '../../mqtt/subs';
 import { matchTopic, matchSearchTopic } from '../../mqtt/topic';
-import { base64Encode, payloadText, hexDump, formatTime, formatBytes } from '../../mqtt/format';
+import { base64Encode, payloadText, hexDump, formatTime, formatBytes, displayPayload, clipPayload } from '../../mqtt/format';
 import { highlightJSON, looksLikeJSON } from '../../mqtt/highlight';
 import MessageList from '../../components/MessageList.vue';
 import MsgTypeTabs from '../../components/MsgTypeTabs.vue';
@@ -288,6 +292,10 @@ export default {
     readOnly() {
       return api.isReadOnly();
     },
+    maxPayloadBytes() {
+      const kb = Number(this.settings.maxPayloadDisplayKB) || 0;
+      return kb > 0 ? kb * 1024 : 0;
+    },
     activeTopicColor() {
       const sub = this.subs.find((s) => s.topic === this.activeTopic);
       return (sub && sub.color) || '#34c388';
@@ -309,17 +317,26 @@ export default {
       return list.slice();
     },
     detailText() {
-      return this.detailMessage ? payloadText(this.detailMessage) : '';
+      return this.detailMessage ? displayPayload(this.detailMessage, 'Plaintext', this.maxPayloadBytes) : '';
+    },
+    detailBase64() {
+      return this.detailMessage ? clipPayload(this.detailMessage.payload, this.maxPayloadBytes) : '';
     },
     detailHex() {
-      return this.detailMessage ? hexDump(this.detailMessage, 1024) : '';
+      return this.detailMessage ? displayPayload(this.detailMessage, 'Hex', this.maxPayloadBytes) : '';
     },
     detailHighlighted() {
       if (!this.detailMessage) {
         return '';
       }
       const text = payloadText(this.detailMessage);
-      return looksLikeJSON(text) ? highlightJSON(text) : '';
+      if (!looksLikeJSON(text)) {
+        return '';
+      }
+      if (this.maxPayloadBytes > 0 && text.length > this.maxPayloadBytes) {
+        return '';
+      }
+      return highlightJSON(text);
     },
   },
   created() {

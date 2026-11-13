@@ -75,6 +75,32 @@
         </div>
       </div>
 
+      <div class="settings-row">
+        <div class="settings-text">
+          <label>{{ $t('settings.topicWhitespaceDetection') }}</label>
+          <p>{{ $t('settings.topicWhitespaceDetectionDesc') }}</p>
+        </div>
+        <div class="settings-control">
+          <el-switch v-model="topicWhitespaceDetection" @change="set('topicWhitespaceDetection', topicWhitespaceDetection)" />
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-text">
+          <label>{{ $t('settings.maxPayloadDisplay') }}</label>
+          <p>{{ $t('settings.maxPayloadDisplayDesc') }}</p>
+        </div>
+        <div class="settings-control">
+          <el-input-number
+            v-model="maxPayloadDisplayKB"
+            :min="0"
+            :max="4096"
+            :step="16"
+            size="small"
+            @change="set('maxPayloadDisplayKB', maxPayloadDisplayKB)"
+          />
+        </div>
+      </div>
+
       <div class="settings-section">{{ $t('settings.appearance') }}</div>
       <div class="settings-row">
         <div class="settings-text">
@@ -121,6 +147,8 @@ export default {
       autoScrollInterval: state.settings.autoScrollInterval,
       multiTopics: state.settings.multiTopics,
       maxReconnectTimes: state.settings.maxReconnectTimes,
+      topicWhitespaceDetection: state.settings.topicWhitespaceDetection,
+      maxPayloadDisplayKB: state.settings.maxPayloadDisplayKB,
       theme: state.settings.theme,
       clearing: false,
       readOnly: api.isReadOnly(),

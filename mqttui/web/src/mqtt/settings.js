@@ -10,6 +10,8 @@ export const defaultSettings = {
   autoScrollInterval: 200,
   multiTopics: false,
   maxReconnectTimes: 0,
+  topicWhitespaceDetection: false,
+  maxPayloadDisplayKB: 64,
   showList: true,
 };
 

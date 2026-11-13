@@ -145,6 +145,7 @@ export default {
     removed: 'Unsubscribed',
     exists: 'This subscription already exists',
     mqtt5Later: 'MQTT 5.0 subscription options (NL/RAP/RH) are not supported yet',
+    whitespaceHint: 'Topic contains whitespace: ',
   },
   settings: {
     settings: 'Settings',
@@ -164,6 +165,10 @@ export default {
     multiTopicsDesc: 'Allow comma separated topics when publishing',
     maxReconnectTimes: 'Max reconnect attempts',
     maxReconnectTimesDesc: '0 means unlimited',
+    topicWhitespaceDetection: 'Topic whitespace detection',
+    topicWhitespaceDetectionDesc: 'Keep and mark whitespace in subscription topics so publish/subscribe mismatches are visible',
+    maxPayloadDisplay: 'Max payload display size (KB)',
+    maxPayloadDisplayDesc: 'Messages larger than this are truncated for display; 0 means unlimited',
     clearHistory: 'Clear message history',
     clearHistoryDesc: 'Delete stored messages of every connection (does not disconnect)',
     clearHistoryConfirm: 'Clear the message history of every connection?',

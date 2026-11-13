@@ -14,18 +14,20 @@
           :item="item"
           :active="active"
           :data-index="item.seq"
-          :size-dependencies="[item.payload, item.topic, payloadType]"
+          :size-dependencies="[item.payload, item.topic, payloadType, maxPayload]"
         >
           <msg-right-item
             v-if="item.out"
             :message="item"
             :payload-type="payloadType"
+            :max-payload="maxPayload"
             @contextmenu="(event) => $emit('contextmenu', item, event)"
           />
           <msg-left-item
             v-else
             :message="item"
             :payload-type="payloadType"
+            :max-payload="maxPayload"
             :color="colorFor(item)"
             @contextmenu="(event) => $emit('contextmenu', item, event)"
           />
@@ -56,6 +58,7 @@ export default {
   props: {
     messages: { type: Array, default: () => [] },
     payloadType: { type: String, default: 'Plaintext' },
+    maxPayload: { type: Number, default: 0 },
     autoScroll: { type: Boolean, default: true },
     autoScrollInterval: { type: Number, default: 200 },
     subscriptions: { type: Array, default: () => [] },

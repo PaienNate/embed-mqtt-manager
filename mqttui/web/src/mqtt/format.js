@@ -157,25 +157,37 @@ export function formatTime(ns) {
 
 // displayPayload renders one message body for the chat-style item: JSON is
 // pretty printed, Base64/Hex are shown as-is, everything else as text.
-export function displayPayload(message, type) {
+// maxBytes > 0 caps what is rendered (the "max payload display size" setting).
+export function displayPayload(message, type, maxBytes) {
   if (!message) {
     return '';
   }
+  const limit = maxBytes > 0 ? Math.floor(maxBytes) : 0;
   if (type === 'Base64') {
-    return message.payload || '';
+    return clipPayload(message.payload || '', limit);
   }
   if (type === 'Hex') {
-    return hexDump(message, 1024);
+    return clipPayload(hexDump(message, 1024), limit);
   }
   const text = payloadText(message);
-  if (type === 'JSON') {
+  if (type === 'JSON' && !(limit && text.length > limit)) {
     try {
       return JSON.stringify(JSON.parse(text), null, 2);
     } catch (err) {
-      return text;
+      return clipPayload(text, limit);
     }
   }
-  return text;
+  return clipPayload(text, limit);
+}
+
+// clipPayload cuts a rendered payload and appends the original size so the
+// reader knows the rest exists (and can use the detail dialog/export).
+export function clipPayload(text, limit) {
+  const source = String(text || '');
+  if (!limit || source.length <= limit) {
+    return source;
+  }
+  return source.slice(0, limit) + '\n…（已截断，原始 ' + source.length + ' 字符）';
 }
 
 export function truncate(text, max) {

@@ -145,6 +145,7 @@ export default {
     removed: '已取消订阅',
     exists: '该订阅已存在',
     mqtt5Later: 'MQTT 5.0 订阅属性（NL/RAP/RH）待适配',
+    whitespaceHint: 'Topic 包含空白字符：',
   },
   settings: {
     settings: '设置',
@@ -164,6 +165,10 @@ export default {
     multiTopicsDesc: '发布时允许用逗号分隔多个 Topic',
     maxReconnectTimes: '最大重连次数',
     maxReconnectTimesDesc: '0 表示不限制',
+    topicWhitespaceDetection: 'Topic 空白字符检测',
+    topicWhitespaceDetectionDesc: '在订阅 Topic 中保留并标记空白字符，避免发布/订阅不匹配',
+    maxPayloadDisplay: '最大 Payload 显示大小（KB）',
+    maxPayloadDisplayDesc: '超过该大小的消息只显示前一部分，0 表示不限制',
     clearHistory: '清空消息历史',
     clearHistoryDesc: '删除所有连接已存储的消息（不会断开连接）',
     clearHistoryConfirm: '确定清空所有连接的消息历史？',

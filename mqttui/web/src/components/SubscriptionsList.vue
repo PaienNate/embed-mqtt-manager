@@ -45,7 +45,11 @@
     >
       <el-form label-width="110px" size="small">
         <el-form-item label="Topic" required>
-          <el-input v-model="form.topic" placeholder="demo/#" />
+          <el-input v-model="form.topic" placeholder="demo/#" @input="onTopicInput" />
+          <div v-if="topicHasWhitespace" class="topic-whitespace-hint">
+            <span class="topic-whitespace-label">{{ $t('subscription.whitespaceHint') }}</span>
+            <span class="topic-whitespace-marker">{{ markedTopic }}</span>
+          </div>
         </el-form-item>
         <el-form-item label="QoS">
           <el-select v-model="form.qos">
@@ -95,6 +99,7 @@ export default {
     subs: { type: Array, default: () => [] },
     activeTopic: { type: String, default: '' },
     disabled: { type: Boolean, default: false },
+    whitespaceDetection: { type: Boolean, default: false },
   },
   data() {
     return {
@@ -109,7 +114,22 @@ export default {
       menuSub: null,
     };
   },
+  computed: {
+    topicHasWhitespace() {
+      return this.whitespaceDetection && /\s/.test(this.form.topic || '');
+    },
+    markedTopic() {
+      return String(this.form.topic || '').replace(/\s/g, '␣');
+    },
+  },
   methods: {
+    // MQTTX trims the topic unless whitespace detection is on, in which case the
+    // characters are kept (and marked) so a mismatch can be spotted.
+    onTopicInput(value) {
+      if (!this.whitespaceDetection) {
+        this.form.topic = String(value || '').trim();
+      }
+    },
     openDialog(sub) {
       this.isEdit = !!sub;
       this.editTopic = sub ? sub.topic : '';
@@ -119,7 +139,8 @@ export default {
       this.dialogVisible = true;
     },
     submit() {
-      const topic = (this.form.topic || '').trim();
+      const rawTopic = this.form.topic || '';
+      const topic = this.whitespaceDetection ? rawTopic : rawTopic.trim();
       if (!topic) {
         this.$message.error(this.$t('common.inputRequired'));
         return;
