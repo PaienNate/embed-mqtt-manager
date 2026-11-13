@@ -30,6 +30,9 @@ type Connection struct {
 	Name    string          `json:"name"`
 	Enabled bool            `json:"enabled"`
 	Spec    mqttclient.Spec `json:"spec"`
+	// Subscriptions seeds the session's subscription set (handy for presets and
+	// demos: the UI shows data right after connecting).
+	Subscriptions []mqttclient.TopicFilter `json:"subscriptions,omitempty"`
 
 	// Source is filled by the server: "preset" or "store".
 	Source string `json:"source,omitempty"`

@@ -26,6 +26,8 @@ export default class RemoteMqttClient {
     this._paused = false;
     this._pending = [];
     this._frame = null;
+    this._destroyed = false;
+    this._reopenTimer = null;
     EVENT_NAMES.forEach((name) => {
       this._listeners[name] = [];
     });
@@ -95,19 +97,44 @@ export default class RemoteMqttClient {
 
   openStream() {
     this.closeStream();
+    if (this._destroyed) {
+      return;
+    }
     const stream = new MqttStream(this.connID);
     this._stream = stream;
     stream.on('message', (frame) => this._onFrame(frame));
     stream.on('error', (err) => this._emit('error', err));
     stream.on('close', () => {
+      if (this._destroyed) {
+        return;
+      }
       if (this.connected) {
         this._emit('close');
+        this._scheduleReopen();
       }
     });
     stream.connect(this._params());
   }
 
+  // _scheduleReopen retries the SockJS channel after a backend restart or a
+  // proxy hiccup, so the UI starts updating again without a page reload.
+  _scheduleReopen() {
+    if (this._reopenTimer || this._destroyed) {
+      return;
+    }
+    this._reopenTimer = window.setTimeout(() => {
+      this._reopenTimer = null;
+      if (!this._destroyed && this.connected) {
+        this.openStream();
+      }
+    }, 3000);
+  }
+
   closeStream() {
+    if (this._reopenTimer) {
+      window.clearTimeout(this._reopenTimer);
+      this._reopenTimer = null;
+    }
     if (this._stream) {
       this._stream.close();
       this._stream = null;
@@ -316,6 +343,7 @@ export default class RemoteMqttClient {
   }
 
   destroy() {
+    this._destroyed = true;
     this.closeStream();
     this.removeAllListeners();
   }

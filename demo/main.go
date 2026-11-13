@@ -77,9 +77,10 @@ func main() {
 		Prefix:  prefix,
 		Version: "demo",
 		Sessions: []mqttui.Connection{{
-			ID:      "demo",
-			Name:    "built-in broker",
-			Enabled: true,
+			ID:            "demo",
+			Name:          "built-in broker",
+			Enabled:       true,
+			Subscriptions: []mqttclient.TopicFilter{{Topic: "demo/#", QoS: 0}},
 			Spec: mqttclient.Spec{
 				Kind:            mqttclient.Kind311,
 				Broker:          presetBroker,

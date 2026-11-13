@@ -108,6 +108,15 @@ func newManaged(s *server, conn Connection) (*managed, error) {
 		viewers: make(map[*viewer]struct{}),
 		stop:    make(chan struct{}),
 	}
+	for _, f := range conn.Subscriptions {
+		if f.Topic == "" {
+			continue
+		}
+		if _, ok := m.subs[f.Topic]; !ok {
+			m.order = append(m.order, f)
+		}
+		m.subs[f.Topic] = f.QoS
+	}
 	if s.cfg.DataDir != "" {
 		dir := s.cfg.DataDir + "/" + sanitizeDirName(conn.ID)
 		st, err := openStore(dir, s.storeConfig())

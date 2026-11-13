@@ -59,7 +59,7 @@ docker compose logs -f mqttui     # 看启动日志
 docker compose down -v            # 连数据卷一起清理
 ```
 
-打开页面后：左侧预设 `built-in broker`（只读）→ 点「连接」→ 订阅 `demo/#` →
+打开页面后：左侧预设 `built-in broker`（只读，已自带 `demo/#` 订阅）→ 点「连接」→
 即可看到 `demo/sensor-*/telemetry`（每 2 秒）、`demo/notice`（每 10 秒）、
 `demo/binary`（二进制 payload，用 Hex 视图）与 retained 的 `demo/status`。
 

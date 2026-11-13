@@ -34,6 +34,13 @@ func (s *server) handleMQTT(w http.ResponseWriter, r *http.Request) {
 		action = parts[1]
 	}
 
+	// SockJS appends /{server}/{session}/{transport} to the configured prefix,
+	// so match the stream subtree by prefix instead of the exact word.
+	if action == "stream" || strings.HasPrefix(action, "stream/") {
+		s.streamHandler(id, m).ServeHTTP(w, r)
+		return
+	}
+
 	switch action {
 	case "stream":
 		s.streamHandler(id, m).ServeHTTP(w, r)

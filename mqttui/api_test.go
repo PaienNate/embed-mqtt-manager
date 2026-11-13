@@ -248,6 +248,35 @@ func TestConnectionStoreDisabledForbidsCreate(t *testing.T) {
 	}
 }
 
+func TestStreamSockJSEndpointsAreServed(t *testing.T) {
+	ts, _ := testServer(t, Config{Prefix: "/mqttui", Sessions: []Connection{presetConnection()}})
+
+	// SockJS first asks for transport metadata, then opens an xhr session. Both
+	// live under /api/mqtt/{id}/stream/{server}/{session}/{transport}; an exact
+	// match on "stream" would 404 them (the bug this guards against).
+	resp, err := http.Get(ts.URL + "/mqttui/api/mqtt/local/stream/info")
+	if err != nil {
+		t.Fatalf("info: %v", err)
+	}
+	body := make([]byte, 512)
+	n, _ := resp.Body.Read(body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body[:n]), "websocket") {
+		t.Fatalf("stream info status=%d body=%s", resp.StatusCode, string(body[:n]))
+	}
+
+	openResp, err := http.Post(ts.URL+"/mqttui/api/mqtt/local/stream/000/sess1/xhr", "application/json", nil)
+	if err != nil {
+		t.Fatalf("xhr open: %v", err)
+	}
+	openBody := make([]byte, 64)
+	n, _ = openResp.Body.Read(openBody)
+	openResp.Body.Close()
+	if openResp.StatusCode != http.StatusOK || !strings.HasPrefix(string(openBody[:n]), "o") {
+		t.Fatalf("xhr open status=%d body=%q", openResp.StatusCode, string(openBody[:n]))
+	}
+}
+
 func TestFrontendInjectsConfig(t *testing.T) {
 	ts, _ := testServer(t, Config{Prefix: "/mqttui", Version: "1.2.3", ReadOnly: true})
 	resp, err := http.Get(ts.URL + "/mqttui/")
