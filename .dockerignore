@@ -1,0 +1,10 @@
+# build context trimming
+.git
+.idea
+.vscode
+mqttui/web/node_modules
+mqttui/web/.vite
+mqttui-data
+*.ndjson
+*.test
+*.out

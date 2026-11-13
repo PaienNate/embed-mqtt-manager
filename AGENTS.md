@@ -24,7 +24,10 @@ sma 预聚合与 tomb 删除。前端基座复制自 `embedRedisClient/redisui/w
   - `mqttclient/` 叶子接口（核心不 import paho）
   - `pahov3/` paho.mqtt.golang 适配器（MQTT 3.1.1；5.0 预留）
   - `web/` 前端（Vite + Vue2.7 + Element UI），`dist` **必须提交**
-- `example/` 示例宿主
+- `example/` 示例宿主（最小接入）
+- `demo/` Docker 演示：内嵌 mochi-mqtt broker + 控制台 + 演示发布器（mochi 只被
+  `demo` 与测试引用，宿主 `go mod tidy` 不会拉取它）
+- `Dockerfile` / `docker-compose.yml` 演示镜像（无 Node 阶段，`dist` 已提交）
 
 ## 构建与测试
 

@@ -46,6 +46,38 @@ err := mqttui.Register(mux, mqttui.Config{
 http.ListenAndServe(":8099", mux)
 ```
 
+## Docker 演示
+
+`demo/` 把 **mochi-mqtt broker + 控制台 + 演示发布器** 打包进一个静态二进制，
+一个容器就能看完整链路（构建产物 `dist` 已提交，镜像不需要 Node）：
+
+```bash
+docker compose up --build -d      # 首次构建约 1~2 分钟
+# 控制台: http://127.0.0.1:8099/mqttui/
+# broker: 127.0.0.1:1883（外部 MQTT 客户端可直接连）
+docker compose logs -f mqttui     # 看启动日志
+docker compose down -v            # 连数据卷一起清理
+```
+
+打开页面后：左侧预设 `built-in broker`（只读）→ 点「连接」→ 订阅 `demo/#` →
+即可看到 `demo/sensor-*/telemetry`（每 2 秒）、`demo/notice`（每 10 秒）、
+`demo/binary`（二进制 payload，用 Hex 视图）与 retained 的 `demo/status`。
+
+| 环境变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `MQTTUI_ADDR` | `0.0.0.0:8099` | 控制台监听地址（改了要同步 healthcheck） |
+| `MQTT_BROKER_ADDR` | `0.0.0.0:1883` | 内嵌 broker 监听地址 |
+| `DATA_DIR` | `/data` | 连接配置 + WAL/列存块的根目录 |
+| `PRESET_BROKER` | 由 broker 地址推导的 loopback URI | UI 实际拨号的 broker 地址 |
+| `DEMO_PUBLISH` | `1` | 设为 `0` 关闭演示流量 |
+
+不想用 compose 也可以：
+
+```bash
+docker build -t embed-mqtt-client:demo .
+docker run -d --name mqttui-demo -p 8099:8099 -p 1883:1883 -v mqttui-data:/data embed-mqtt-client:demo
+```
+
 ## 配置要点
 
 | 字段 | 默认 | 说明 |
