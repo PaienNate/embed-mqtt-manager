@@ -31,7 +31,7 @@
       <el-row :gutter="12">
         <el-col :span="12">
           <el-form-item :label="$t('connection.host')" required>
-            <el-input v-model="model.host" placeholder="127.0.0.1" />
+            <el-input v-model="model.host" placeholder="127.0.0.1" @blur="normalizeHost" />
           </el-form-item>
         </el-col>
         <el-col :span="6">
@@ -270,9 +270,23 @@ export default {
   watch: {
     record: {
       immediate: true,
-      handler() {
+      handler(next, prev) {
+        // App.vue refreshes the connection list every 4s, producing new object
+        // references for the same connection ID. Only re-initialize the form on
+        // first load or when switching to a different record so unsaved edits
+        // are never wiped mid-typing.
+        if (prev !== undefined) {
+          const nextId = next && next.id ? next.id : '';
+          const prevId = prev && prev.id ? prev.id : '';
+          if (nextId === prevId) {
+            return;
+          }
+        }
         this.reset();
       },
+    },
+    mode() {
+      this.reset();
     },
   },
   methods: {
@@ -366,9 +380,38 @@ export default {
       reader.readAsDataURL(file);
       event.target.value = '';
     },
+    normalizeHost() {
+      const raw = String(this.model.host || '').trim();
+      if (!raw) {
+        return;
+      }
+      if (/^[a-z]+:\/\//i.test(raw)) {
+        const parsed = parseBroker(raw);
+        this.model.protocol = parsed.protocol;
+        this.model.host = parsed.host;
+        this.model.port = parsed.port;
+        if (parsed.path) {
+          this.model.path = parsed.path;
+        }
+        return;
+      }
+      const m = /^(\[[^\]]+\]|[^:\s]+):(\d{1,5})(\/.*)?$/.exec(raw);
+      if (m) {
+        const port = Number(m[2]);
+        if (port >= 1 && port <= 65535) {
+          this.model.host = m[1];
+          this.model.port = port;
+          if (m[3]) {
+            this.model.path = m[3];
+          }
+        }
+      }
+    },
     buildBroker() {
+      this.normalizeHost();
+      const host = String(this.model.host || '').trim();
       const path = this.isWebSocket && this.model.path ? this.model.path : '';
-      return this.model.protocol + '://' + this.model.host + ':' + this.model.port + path;
+      return this.model.protocol + '://' + host + ':' + this.model.port + path;
     },
     buildRequest() {
       const body = {

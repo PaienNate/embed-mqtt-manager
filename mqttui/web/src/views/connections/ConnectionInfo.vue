@@ -98,7 +98,16 @@ export default {
   watch: {
     record: {
       immediate: true,
-      handler() {
+      handler(next, prev) {
+        // Ignore periodic list-refresh object replacements for the same record
+        // so user edits (e.g. password, clientId, username) are preserved.
+        if (prev !== undefined) {
+          const nextId = next && next.id ? next.id : '';
+          const prevId = prev && prev.id ? prev.id : '';
+          if (nextId === prevId) {
+            return;
+          }
+        }
         this.reset();
       },
     },
