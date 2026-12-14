@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 func testServer(t *testing.T, cfg Config) (*httptest.Server, *server) {

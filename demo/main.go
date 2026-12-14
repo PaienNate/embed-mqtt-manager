@@ -29,8 +29,8 @@ import (
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
 
-	"embedMqttClient/mqttui"
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 // demoApp owns the synthetic load generator exposed at /demo/load so the UI can

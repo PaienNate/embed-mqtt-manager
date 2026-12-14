@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"embedMqttClient/mqttui/mqttclient"
-	"embedMqttClient/mqttui/pahov3"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/pahov3"
 )
 
 // Connection is one broker configuration. Presets injected through Config are

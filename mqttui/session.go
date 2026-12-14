@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 // Connection states reported to the UI.

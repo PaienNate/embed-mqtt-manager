@@ -11,8 +11,8 @@ import (
 	"os"
 	"time"
 
-	"embedMqttClient/mqttui"
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 func main() {

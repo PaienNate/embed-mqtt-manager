@@ -11,7 +11,7 @@ import (
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
 
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 // startBroker runs an in-process MQTT broker on a random port.

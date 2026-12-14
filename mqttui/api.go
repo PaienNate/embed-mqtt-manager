@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 // ---------------------------------------------------------------------------

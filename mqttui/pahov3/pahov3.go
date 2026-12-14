@@ -23,7 +23,7 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 
-	"embedMqttClient/mqttui/mqttclient"
+	"github.com/PaienNate/embed-mqtt-manager/mqttui/mqttclient"
 )
 
 const (
