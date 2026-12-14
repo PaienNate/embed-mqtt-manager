@@ -184,6 +184,7 @@
 
     <div class="form-footer">
       <el-button @click="$emit('cancel')">{{ $t('common.cancel') }}</el-button>
+      <el-button :loading="testing" @click="testConnection">{{ $t('common.test') }}</el-button>
       <el-button :loading="saving" @click="submit(false)">{{ $t('connection.saveOnly') }}</el-button>
       <el-button type="primary" :loading="saving" @click="submit(true)">{{ $t('connection.connectAndSave') }}</el-button>
     </div>
@@ -254,6 +255,7 @@ export default {
     return {
       model: blankModel(),
       saving: false,
+      testing: false,
       predefinedColors,
       certKinds: [
         { key: 'caId', value: 'ca', label: 'connection.tlsCa' },
@@ -453,6 +455,30 @@ export default {
         };
       }
       return body;
+    },
+    async testConnection() {
+      this.normalizeHost();
+      if (!String(this.model.host || '').trim()) {
+        this.$message.error(this.$t('common.inputRequired'));
+        return;
+      }
+      this.testing = true;
+      try {
+        const body = this.buildRequest();
+        if (this.mode === 'edit' && this.record && this.record.id) {
+          body.id = this.record.id;
+        }
+        const res = await api.testConnection(body);
+        if (res && res.ok) {
+          this.$message.success(this.$t('connection.testOk'));
+        } else {
+          this.$message.error((res && res.error) || this.$t('connection.testFailed'));
+        }
+      } catch (err) {
+        this.$message.error(api.errorText(err));
+      } finally {
+        this.testing = false;
+      }
     },
     async submit(connectNow) {
       if (!this.model.name || !this.model.host) {

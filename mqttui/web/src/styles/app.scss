@@ -67,8 +67,7 @@ body.dark-mode {
   .stats-bar,
   .publish-panel,
   .subscriptions-panel,
-  .info-panel,
-  .message-list {
+  .info-panel {
     background: $bg-panel;
     border-color: $border;
   }
@@ -1402,7 +1401,7 @@ body.dark-mode {
   }
 }
 
-// Dark theme overrides for the new surfaces (no CSS variables: IE11).
+// Dark theme overrides for all surfaces, text, borders and interactive controls.
 body.dark-mode {
   .leftbar,
   .connections .left-list,
@@ -1410,7 +1409,6 @@ body.dark-mode {
   .connections-detail .messages-area,
   .connections-detail .connections-footer,
   .subscriptions-card,
-  .msg-type-tabs,
   .contextmenu,
   .settings-body,
   .about-view .about-card,
@@ -1420,6 +1418,11 @@ body.dark-mode {
     border-color: #333d4a;
   }
 
+  .connection-item.active {
+    background: #2f4055;
+    border-color: #3f5269;
+  }
+
   .connection-item:hover,
   .sub-item:hover,
   .context-menu__item:hover,
@@ -1427,9 +1430,147 @@ body.dark-mode {
     background: #2b3442;
   }
 
-  .connection-item.active,
-  .sub-item.active {
-    background: #2f4055;
+  .sub-item {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+
+    &.active {
+      background: #2f4055;
+    }
+  }
+
+  .connections-detail {
+    .connection-head {
+      .title-name {
+        color: #e6e9ee;
+
+        &.offline {
+          color: #c3c9d3;
+        }
+      }
+    }
+
+    .connections-topbar {
+      .show-connections-button,
+      .collapse-btn {
+        color: #8b93a1;
+
+        &:hover {
+          background: #2b3442;
+          color: #e6e9ee;
+        }
+      }
+    }
+
+    .connections-footer .publish-toggle {
+      color: #c3c9d3;
+      border-bottom-color: #333d4a;
+    }
+
+    .topic-filter-chip {
+      background: #1f252e;
+      border-color: #333d4a;
+      color: #c3c9d3;
+    }
+  }
+
+  .msg-type-tabs {
+    background: transparent;
+
+    .msg-type-item {
+      color: #8b93a1;
+
+      &:hover {
+        color: #e6e9ee;
+      }
+
+      &.active {
+        background: #2f4055;
+        color: #7fb3ef;
+      }
+    }
+  }
+
+  .subscriptions-card .subs-header,
+  .connection-form-view .form-header,
+  .connection-form-view .form-footer {
+    border-color: #333d4a;
+    color: #e6e9ee;
+  }
+
+  .contextmenu {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+
+    .context-menu__item {
+      color: #c3c9d3;
+
+      &:hover {
+        color: #e6e9ee;
+      }
+
+      &.danger {
+        color: #f06e6e;
+      }
+    }
+  }
+
+  .message-detail {
+    .section {
+      color: #c3c9d3;
+    }
+
+    .row .value {
+      color: #e6e9ee;
+    }
+
+    .payload-box {
+      background: #1b2028;
+      border-color: #333d4a;
+      color: #e6e9ee;
+    }
+  }
+
+  .empty-page {
+    color: #c3c9d3;
+
+    &__title {
+      color: #e6e9ee;
+    }
+
+    &__card:hover {
+      border-color: #4f93e6;
+      color: #7fb3ef;
+    }
+  }
+
+  .settings-view .titlebar,
+  .about-view .titlebar {
+    color: #e6e9ee;
+  }
+
+  .settings-body {
+    .settings-section {
+      color: #e6e9ee;
+      border-bottom-color: #333d4a;
+    }
+
+    .settings-row {
+      border-color: #333d4a;
+    }
+
+    .settings-text label {
+      color: #e6e9ee;
+    }
+  }
+
+  .about-view {
+    .about-desc,
+    .about-row .value {
+      color: #c3c9d3;
+    }
+
+    .about-row {
+      border-color: #333d4a;
+    }
   }
 
   .leftbar {
@@ -1441,15 +1582,6 @@ body.dark-mode {
         color: #7fb3ef;
       }
     }
-  }
-
-  .settings-body .settings-row,
-  .about-view .about-row {
-    border-color: #333d4a;
-  }
-
-  .contextmenu {
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -1516,6 +1648,7 @@ body.dark-mode {
     margin-top: 8px;
     padding: 10px 14px;
     text-align: left;
+    cursor: pointer;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
 
@@ -2011,116 +2144,28 @@ body.dark-mode {
   }
 
   .connection-panel .panel-actions .action {
+    color: #8b93a1;
+
     &:hover {
       background: #2b3442;
+      color: #e6e9ee;
     }
 
     &.active {
       background: #2f4055;
+      color: #7fb3ef;
     }
 
     &.primary {
       background: $accent;
       color: #fff;
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Performance HUD (loaded from /demo/load when the demo host exposes it)
-// ---------------------------------------------------------------------------
-
-.perf-hud {
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  z-index: 2500;
-  width: 268px;
-  padding: 8px 10px 10px;
-  background: $bg-panel;
-  border: 1px solid $border;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  font-size: 11.5px;
-  color: $text-default;
-
-  .hud-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: 600;
-    color: $text;
-    margin-bottom: 6px;
-  }
-
-  .hud-close {
-    border: 0;
-    background: transparent;
-    color: $text-light;
-    font-size: 15px;
-    cursor: pointer;
-
-    &:hover {
-      color: $danger;
-    }
-  }
-
-  .hud-grid {
-    display: grid;
-    grid-template-columns: 92px 1fr;
-    row-gap: 3px;
-
-    span {
-      color: $text-light;
-    }
-
-    b {
-      font-family: $mono;
-      font-weight: 600;
-      color: $text;
-      text-align: right;
-    }
-  }
-
-  .hud-load {
-    display: flex;
-    flex-wrap: wrap;
-    margin-top: 8px;
-
-    button {
-      border: 1px solid $border;
-      background: $bg-alt;
-      color: $text-default;
-      border-radius: 5px;
-      font-size: 11px;
-      padding: 3px 6px;
-      margin: 0 4px 4px 0;
-      cursor: pointer;
 
       &:hover {
-        border-color: $accent;
-        color: $accent;
-      }
-
-      &.danger:hover {
-        border-color: $danger;
-        color: $danger;
+        background: #2a6fbf;
+        color: #fff;
       }
     }
   }
-
-  .hud-note {
-    margin-top: 2px;
-    color: $text-light;
-    font-size: 10.5px;
-    word-break: break-all;
-  }
-}
-
-body.dark-mode .perf-hud {
-  background: #232a34;
-  border-color: #333d4a;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .sample-select {

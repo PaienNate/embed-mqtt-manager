@@ -51,10 +51,17 @@ function applyTheme(theme) {
 }
 
 window.globalChangeTheme = (theme) => {
-  localStorage.theme = theme;
-  applyTheme(theme);
+  const resolved = resolveTheme(theme);
+  localStorage.theme = resolved;
+  state.settings.theme = resolved;
+  applyTheme(resolved);
 };
-// Persisted settings win over the OS preference on first paint.
+window.globalChangeLang = (lang) => {
+  const resolved = lang === 'en' ? 'en' : 'cn';
+  state.settings.lang = resolved;
+  setLocale(resolved);
+};
+// Persisted/host settings win over the OS preference on first paint.
 setLocale(state.settings.lang);
 applyTheme(state.settings.theme);
 

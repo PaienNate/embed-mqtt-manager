@@ -13,9 +13,6 @@
         <el-option :value="2" label="QoS 2" />
       </el-select>
       <el-checkbox v-model="retain" size="mini" border>Retain</el-checkbox>
-      <el-tooltip placement="top" :content="$t('publish.mqtt5Later')" :open-delay="300">
-        <el-button size="mini" disabled>Meta</el-button>
-      </el-tooltip>
       <div class="history-group">
         <el-button size="mini" icon="el-icon-arrow-left" :disabled="historyIndex <= 0" @click="prevHistory"></el-button>
         <el-button size="mini" class="history-count" @click="backToLatest">

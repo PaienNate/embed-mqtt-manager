@@ -7,7 +7,7 @@
       :min-item-size="48"
       key-field="seq"
       class="scroller"
-      @scroll="onScroll"
+      @scroll.native="onScroll"
     >
       <template #default="{ item, active }">
         <DynamicScrollerItem
@@ -21,6 +21,7 @@
             :message="item"
             :payload-type="payloadType"
             :max-payload="maxPayload"
+            @select="$emit('select', item)"
             @contextmenu="(event) => $emit('contextmenu', item, event)"
           />
           <msg-left-item
@@ -29,6 +30,7 @@
             :payload-type="payloadType"
             :max-payload="maxPayload"
             :color="colorFor(item)"
+            @select="$emit('select', item)"
             @contextmenu="(event) => $emit('contextmenu', item, event)"
           />
         </DynamicScrollerItem>
@@ -64,7 +66,14 @@ export default {
     subscriptions: { type: Array, default: () => [] },
   },
   data() {
-    return { atBottom: true, newCount: 0, scrollTimer: null, isScrolling: false, scrollEndTimer: null };
+    return {
+      atBottom: true,
+      newCount: 0,
+      scrollTimer: null,
+      scrollFollowTimer: null,
+      isScrolling: false,
+      scrollEndTimer: null,
+    };
   },
   watch: {
     'messages.length'(next, prev) {
@@ -82,6 +91,9 @@ export default {
   beforeDestroy() {
     if (this.scrollTimer) {
       window.clearTimeout(this.scrollTimer);
+    }
+    if (this.scrollFollowTimer) {
+      window.clearTimeout(this.scrollFollowTimer);
     }
     if (this.scrollEndTimer) {
       window.clearTimeout(this.scrollEndTimer);
@@ -146,7 +158,11 @@ export default {
           next.scrollTop = next.scrollHeight;
         }
       });
-      window.setTimeout(() => {
+      if (this.scrollFollowTimer) {
+        window.clearTimeout(this.scrollFollowTimer);
+      }
+      this.scrollFollowTimer = window.setTimeout(() => {
+        this.scrollFollowTimer = null;
         const again = this.scrollElement();
         if (again && this.atBottom) {
           again.scrollTop = again.scrollHeight;
@@ -155,7 +171,6 @@ export default {
     },
     jumpToBottom() {
       this.scrollToBottom();
-      this.$emit('load-more');
     },
   },
 };

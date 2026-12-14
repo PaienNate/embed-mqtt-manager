@@ -50,6 +50,8 @@ export default {
     emptyNewDesc: 'Fill in the broker address and credentials',
     deleteConfirm: 'Delete this connection?',
     connectFailed: 'Connect failed',
+    testOk: 'Connection succeeded',
+    testFailed: 'Connection test failed',
     basic: 'Basics',
     host: 'Host',
     port: 'Port',

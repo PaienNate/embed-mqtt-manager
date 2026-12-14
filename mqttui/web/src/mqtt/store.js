@@ -111,16 +111,27 @@ export function markSeen(id) {
   saveJSON(SEEN_KEY, state.seen);
 }
 
-export async function refreshConnections() {
-  state.loading = true;
-  try {
-    state.connections = await api.listConnections();
-    state.lastError = '';
-  } catch (err) {
-    state.lastError = api.errorText(err);
-  } finally {
-    state.loading = false;
+let refreshInFlight = null;
+
+export function refreshConnections() {
+  if (refreshInFlight) {
+    return refreshInFlight;
   }
+  state.loading = true;
+  refreshInFlight = api
+    .listConnections()
+    .then((list) => {
+      state.connections = list;
+      state.lastError = '';
+    })
+    .catch((err) => {
+      state.lastError = api.errorText(err);
+    })
+    .finally(() => {
+      state.loading = false;
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
 }
 
 export async function refreshCerts() {

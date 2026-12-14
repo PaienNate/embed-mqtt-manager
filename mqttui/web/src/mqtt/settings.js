@@ -11,7 +11,6 @@ export const defaultSettings = {
   multiTopics: false,
   maxReconnectTimes: 0,
   topicWhitespaceDetection: false,
-  showPerf: false,
   maxPayloadDisplayKB: 64,
   showList: true,
 };
@@ -20,7 +19,25 @@ export function loadSettings() {
   try {
     const raw = localStorage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    return Object.assign({}, defaultSettings, parsed);
+    const hostTheme = localStorage.getItem('theme');
+    const hostLang = localStorage.getItem('lang');
+    const defaults = Object.assign({}, defaultSettings);
+    if (hostTheme === 'dark' || hostTheme === 'light') {
+      defaults.theme = hostTheme;
+    }
+    if (hostLang === 'cn' || hostLang === 'en') {
+      defaults.lang = hostLang;
+    }
+    const merged = Object.assign(defaults, parsed);
+    // When embedded in a host shell that drives localStorage.theme/lang,
+    // prefer the host values on boot so the iframe does not flash or disagree.
+    if (hostTheme === 'dark' || hostTheme === 'light') {
+      merged.theme = hostTheme;
+    }
+    if (hostLang === 'cn' || hostLang === 'en') {
+      merged.lang = hostLang;
+    }
+    return merged;
   } catch (err) {
     return Object.assign({}, defaultSettings);
   }

@@ -24,7 +24,7 @@
               size="mini"
               :loading="busy"
               :disabled="readOnly"
-              @click="showClientInfo = true"
+              @click="quickConnect"
             >{{ $t('common.connect') }}</el-button>
             <el-button v-else size="mini" :loading="busy" :disabled="readOnly" @click="disconnect">{{ $t('common.disconnect') }}</el-button>
           </template>
@@ -162,6 +162,7 @@
           :subscriptions="subs"
           @select="openDetail"
           @contextmenu="openMessageMenu"
+          @load-more="loadMore"
         />
         </div>
 
@@ -252,6 +253,8 @@ export default {
       version: 0,
       pending: [],
       rafScheduled: false,
+      rafHandle: null,
+      destroyed: false,
       publishCollapsed: false,
       localSeq: 0,
       messageMenuVisible: false,
@@ -261,6 +264,8 @@ export default {
       detailVisible: false,
       detailMessage: null,
       loadSeq: 0,
+      loadingMore: false,
+      noMore: false,
     };
   },
   computed: {
@@ -353,20 +358,45 @@ export default {
     this.client
       .refreshStatus()
       .then((st) => {
+        if (this.destroyed) {
+          return;
+        }
         this.applyStatus(st);
         this.loadHistory();
         if (st && st.state === 'connected') {
           this.client.openStream();
           this.applySubscriptions();
           this.showClientInfo = false;
+        } else if (this.connectOnOpen && !this.readOnly) {
+          this.quickConnect();
         }
       })
-      .catch(() => this.loadHistory());
-    if (this.connectOnOpen) {
-      this.showClientInfo = true;
+      .catch(() => {
+        if (!this.destroyed) {
+          this.loadHistory();
+          if (this.connectOnOpen && !this.readOnly) {
+            this.quickConnect();
+          }
+        }
+      });
+    if (this.connectOnOpen && this.$route && this.$route.query && this.$route.query.connect) {
+      const nextQuery = Object.assign({}, this.$route.query);
+      delete nextQuery.connect;
+      this.$router.replace({ path: this.$route.path, query: nextQuery }).catch(() => {});
     }
   },
   beforeDestroy() {
+    this.destroyed = true;
+    if (this.rafHandle !== null) {
+      if (typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(this.rafHandle);
+      } else {
+        window.clearTimeout(this.rafHandle);
+      }
+      this.rafHandle = null;
+    }
+    this.rafScheduled = false;
+    this.pending = [];
     if (this.client) {
       this.client.destroy();
     }
@@ -405,7 +435,21 @@ export default {
         this.storage = frame.storage;
       }
     },
+    quickConnect() {
+      const rec = this.record || {};
+      return this.onInfoConnect({
+        name: rec.name || '',
+        clientId: rec.clientId || '',
+        username: rec.username || '',
+        password: '',
+        keepAliveSeconds: rec.keepAliveSeconds || 60,
+        cleanSession: rec.cleanSession !== false,
+      });
+    },
     async onInfoConnect(form) {
+      if (this.busy) {
+        return;
+      }
       this.busy = true;
       try {
         if (
@@ -433,6 +477,9 @@ export default {
           overrides.password = form.password;
         }
         const res = await this.client.connect(overrides);
+        if (this.destroyed) {
+          return;
+        }
         if (res && res.status) {
           this.applyStatus(res.status);
         }
@@ -444,8 +491,11 @@ export default {
           await this.applySubscriptions();
           await this.refreshStatus();
         }
+        refreshConnections();
       } catch (err) {
-        this.$message.error(api.errorText(err));
+        if (!this.destroyed) {
+          this.$message.error(api.errorText(err));
+        }
       } finally {
         this.busy = false;
       }
@@ -538,10 +588,22 @@ export default {
         return null;
       }
     },
+    changeSample(value) {
+      if (this.client) {
+        this.client.setSample(value);
+      }
+    },
     async loadHistory() {
+      this.noMore = false;
       try {
         const rows = await api.messages(this.record.id, { limit: 200 });
+        if (this.destroyed) {
+          return;
+        }
         pool.setRows(this.record.id, rows);
+        if (rows.length < 200) {
+          this.noMore = true;
+        }
         this.version++;
         this.$nextTick(() => {
           if (this.$refs.messages) {
@@ -549,11 +611,16 @@ export default {
           }
         });
       } catch (err) {
-        pool.resetPool(this.record.id);
-        this.version++;
+        if (!this.destroyed) {
+          pool.resetPool(this.record.id);
+          this.version++;
+        }
       }
     },
     onMessage(msg) {
+      if (this.destroyed) {
+        return;
+      }
       this.pending.push(msg);
       if (this.rafScheduled) {
         return;
@@ -561,6 +628,11 @@ export default {
       this.rafScheduled = true;
       const flush = () => {
         this.rafScheduled = false;
+        this.rafHandle = null;
+        if (this.destroyed) {
+          this.pending = [];
+          return;
+        }
         const batch = this.pending;
         this.pending = [];
         if (!batch.length) {
@@ -572,9 +644,9 @@ export default {
         markSeen(this.record.id);
       };
       if (typeof window.requestAnimationFrame === 'function') {
-        window.requestAnimationFrame(flush);
+        this.rafHandle = window.requestAnimationFrame(flush);
       } else {
-        window.setTimeout(flush, 16);
+        this.rafHandle = window.setTimeout(flush, 16);
       }
     },
     onPublished(data) {
@@ -696,15 +768,9 @@ export default {
         return;
       }
       this.activeTopic = topic;
-      if (this.client) {
-        this.client.setTopicFilter(topic);
-      }
     },
     clearTopic() {
       this.activeTopic = '';
-      if (this.client) {
-        this.client.setTopicFilter('');
-      }
     },
     async clearHistory() {
       try {
@@ -812,22 +878,33 @@ export default {
       this.detailVisible = true;
     },
     async loadMore() {
+      if (this.loadingMore || this.noMore) {
+        return;
+      }
       const first = pool.firstSeq(this.record.id);
       if (!first || first <= 0) {
         return;
       }
+      this.loadingMore = true;
       const token = ++this.loadSeq;
       try {
         const rows = await api.messages(this.record.id, { before: first, limit: 200 });
-        if (token !== this.loadSeq) {
+        if (this.destroyed || token !== this.loadSeq) {
           return;
         }
         if (rows.length) {
           pool.prependRows(this.record.id, rows);
           this.version++;
         }
+        if (rows.length < 200) {
+          this.noMore = true;
+        }
       } catch (err) {
         // ignore paging failures; the next scroll retries
+      } finally {
+        if (token === this.loadSeq) {
+          this.loadingMore = false;
+        }
       }
     },
   },

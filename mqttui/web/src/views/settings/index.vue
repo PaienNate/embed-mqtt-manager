@@ -10,7 +10,7 @@
           <label>{{ $t('settings.language') }}</label>
         </div>
         <div class="settings-control">
-          <el-select v-model="lang" size="small" @change="changeLang">
+          <el-select v-model="lang" size="small">
             <el-option value="cn" label="中文" />
             <el-option value="en" label="English" />
           </el-select>
@@ -107,7 +107,7 @@
           <label>{{ $t('settings.theme') }}</label>
         </div>
         <div class="settings-control">
-          <el-radio-group v-model="theme" size="small" @change="changeTheme">
+          <el-radio-group v-model="theme" size="small">
             <el-radio-button label="light">{{ $t('settings.light') }}</el-radio-button>
             <el-radio-button label="dark">{{ $t('settings.dark') }}</el-radio-button>
           </el-radio-group>
@@ -141,7 +141,6 @@ export default {
   data() {
     return {
       settings: state.settings,
-      lang: state.settings.lang,
       autoResub: state.settings.autoResub,
       autoScroll: state.settings.autoScroll,
       autoScrollInterval: state.settings.autoScrollInterval,
@@ -149,10 +148,27 @@ export default {
       maxReconnectTimes: state.settings.maxReconnectTimes,
       topicWhitespaceDetection: state.settings.topicWhitespaceDetection,
       maxPayloadDisplayKB: state.settings.maxPayloadDisplayKB,
-      theme: state.settings.theme,
       clearing: false,
       readOnly: api.isReadOnly(),
     };
+  },
+  computed: {
+    theme: {
+      get() {
+        return state.settings.theme;
+      },
+      set(value) {
+        this.changeTheme(value);
+      },
+    },
+    lang: {
+      get() {
+        return state.settings.lang;
+      },
+      set(value) {
+        this.changeLang(value);
+      },
+    },
   },
   methods: {
     set(key, value) {

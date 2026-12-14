@@ -67,7 +67,6 @@
         <el-form-item :label="$t('subscription.enabled')">
           <el-switch v-model="form.enabled" />
         </el-form-item>
-        <el-alert :title="$t('subscription.mqtt5Later')" type="info" :closable="false" />
       </el-form>
       <span slot="footer">
         <el-button @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
@@ -189,20 +188,23 @@ export default {
         return;
       }
       const topic = this.menuSub.topic;
+      const done = () => this.$message.success(this.$t('common.copySuccess'));
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(topic).then(
-          () => this.$message.success(this.$t('common.copySuccess')),
-          () => this.$message.error(this.$t('common.failed')),
-        );
+        navigator.clipboard.writeText(topic).then(done, () => this.fallbackCopy(topic, done));
         return;
       }
+      this.fallbackCopy(topic, done);
+    },
+    fallbackCopy(text, done) {
       const area = document.createElement('textarea');
-      area.value = topic;
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
       document.body.appendChild(area);
       area.select();
       try {
         document.execCommand('copy');
-        this.$message.success(this.$t('common.copySuccess'));
+        done();
       } catch (err) {
         this.$message.error(this.$t('common.failed'));
       }

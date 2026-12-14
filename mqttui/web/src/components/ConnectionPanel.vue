@@ -1,11 +1,10 @@
 <template>
   <aside class="connection-panel">
     <div class="panel-actions">
-      <button class="action primary" @click="create">{{ $t('connection.addConnection') }}</button>
+      <button class="action primary" :disabled="readOnly" @click="create">{{ $t('connection.addConnection') }}</button>
       <button class="action" :class="{ active: isSettings }" @click="go('/settings')">{{ $t('settings.settings') }}</button>
       <button class="action" :class="{ active: searchVisible }" @click="toggleSearch">{{ $t('common.search') }}</button>
       <button class="action" :class="{ active: isAbout }" @click="go('/about')">{{ $t('about.about') }}</button>
-      <button class="action" :class="{ active: showPerf }" @click="togglePerf">{{ $t('perf.title') }}</button>
     </div>
 
     <div v-show="searchVisible" class="panel-search">
@@ -23,6 +22,7 @@
       :connection-id="currentId"
       :colors="state.colors"
       :unread="unreadMap"
+      :read-only="readOnly"
       @select="open"
       @reorder="reorder"
       @delete="remove"
@@ -39,7 +39,6 @@ import {
   markSeen,
   refreshConnections,
   setOrder,
-  setSetting,
 } from '../mqtt/store';
 import ConnectionsList from '../views/connections/ConnectionsList.vue';
 
@@ -80,8 +79,8 @@ export default {
     isAbout() {
       return this.$route.name === 'About';
     },
-    showPerf() {
-      return !!state.settings.showPerf;
+    readOnly() {
+      return api.isReadOnly();
     },
   },
   watch: {
@@ -92,7 +91,6 @@ export default {
     },
   },
   created() {
-    refreshConnections();
     if (this.currentId) {
       markSeen(this.currentId);
     }
@@ -120,9 +118,6 @@ export default {
     },
     reorder(ids) {
       setOrder(ids);
-    },
-    togglePerf() {
-      setSetting('showPerf', !state.settings.showPerf);
     },
     async remove(conn) {
       try {

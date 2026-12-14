@@ -74,11 +74,14 @@ func (t *tombIndex) add(r tombRange) error {
 
 // blocked reports whether an entry falls into a deleted range.
 func (t *tombIndex) blocked(e Entry) bool {
-	if !t.enabled || len(t.ranges) == 0 {
+	if !t.enabled {
 		return false
 	}
 	t.mu.RLock()
 	defer t.mu.RUnlock()
+	if len(t.ranges) == 0 {
+		return false
+	}
 	for _, r := range t.ranges {
 		switch r.Kind {
 		case "ts":
@@ -96,11 +99,14 @@ func (t *tombIndex) blocked(e Entry) bool {
 
 // coversBlock reports whether every row of a block is deleted.
 func (t *tombIndex) coversBlock(m blockMeta) bool {
-	if !t.enabled || len(t.ranges) == 0 {
+	if !t.enabled {
 		return false
 	}
 	t.mu.RLock()
 	defer t.mu.RUnlock()
+	if len(t.ranges) == 0 {
+		return false
+	}
 	for _, r := range t.ranges {
 		switch r.Kind {
 		case "ts":

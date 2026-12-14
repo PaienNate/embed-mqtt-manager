@@ -50,6 +50,8 @@ export default {
     emptyNewDesc: '填写 Broker 地址与认证信息',
     deleteConfirm: '确定删除该连接？',
     connectFailed: '连接失败',
+    testOk: '连接测试成功',
+    testFailed: '连接测试失败',
     basic: '基础信息',
     host: 'Host',
     port: '端口',

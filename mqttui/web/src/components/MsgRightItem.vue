@@ -1,6 +1,10 @@
 <template>
   <div class="msg-right-item">
-    <div class="right-payload payload" @contextmenu.prevent="$emit('contextmenu', $event)">
+    <div
+      class="right-payload payload"
+      @click="onClick"
+      @contextmenu.prevent="$emit('contextmenu', $event)"
+    >
       <p class="right-info">
         <span class="topic">Topic: {{ message.topic }}</span>
         <span class="qos">QoS: {{ message.qos }}</span>
@@ -36,6 +40,15 @@ export default {
         return '';
       }
       return highlightJSON(this.payload);
+    },
+  },
+  methods: {
+    onClick() {
+      const sel = window.getSelection && window.getSelection();
+      if (sel && String(sel).length > 0) {
+        return;
+      }
+      this.$emit('select');
     },
   },
 };

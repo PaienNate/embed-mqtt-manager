@@ -17,7 +17,7 @@
       <div class="client-info">
         <el-tooltip :content="item.name + ' · ' + item.broker" placement="top" :open-delay="500">
           <div class="client-name" :class="{ online: item.state === 'connected' }">
-            {{ item.name }}@{{ displayBroker(item.broker) }}
+            {{ item.name || displayBroker(item.broker) }}
           </div>
         </el-tooltip>
         <div class="client-broker">{{ item.broker }}</div>
@@ -30,7 +30,11 @@
     <Contextmenu :visible.sync="menuVisible" :x="menuX" :y="menuY">
       <a class="context-menu__item" @click="copy('host')">{{ $t('connection.copyHost') }}</a>
       <a class="context-menu__item" @click="copy('broker')">{{ $t('connection.copyBroker') }}</a>
-      <a class="context-menu__item danger" @click="remove">{{ $t('common.delete') }}</a>
+      <a
+        v-if="menuItem && menuItem.source === 'store' && !readOnly"
+        class="context-menu__item danger"
+        @click="remove"
+      >{{ $t('common.delete') }}</a>
     </Contextmenu>
   </div>
 </template>
@@ -46,6 +50,7 @@ export default {
     connectionId: { type: String, default: '' },
     colors: { type: Object, default: () => ({}) },
     unread: { type: Object, default: () => ({}) },
+    readOnly: { type: Boolean, default: false },
   },
   data() {
     return {
