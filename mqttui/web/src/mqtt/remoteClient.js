@@ -225,11 +225,13 @@ export default class RemoteMqttClient {
     pending.forEach((message) => this._deliver(message));
   }
 
-  _applyStatus(status) {
+  _applyStatus(status, opts) {
     if (!status) {
       return;
     }
+    const silentError = !!(opts && opts.silentError);
     const previous = this.state;
+    const previousError = this.status ? this.status.lastError : '';
     this.status = status;
     this.state = status.state;
     this.connected = status.state === 'connected';
@@ -240,7 +242,7 @@ export default class RemoteMqttClient {
     if (status.state === 'disconnected' && previous !== 'disconnected') {
       this._emit('disconnect', status);
     }
-    if (status.state === 'error') {
+    if (!silentError && status.state === 'error' && (previous !== 'error' || status.lastError !== previousError)) {
       this._emit('error', new Error(status.lastError || 'connection error'));
     }
   }
@@ -250,7 +252,9 @@ export default class RemoteMqttClient {
   async connect(overrides) {
     const res = await api.connect(this.connID, overrides || {});
     if (res && res.status) {
-      this._applyStatus(res.status);
+      // The caller inspects res.ok / res.error and reports connect failures directly;
+      // emitting an 'error' event here too would produce a duplicate error toast.
+      this._applyStatus(res.status, { silentError: true });
     }
     if (!res || res.ok !== false) {
       this.openStream();
@@ -274,7 +278,8 @@ export default class RemoteMqttClient {
 
   async refreshStatus() {
     const st = await api.status(this.connID);
-    this._applyStatus(st);
+    // Initial/passive status refreshes should not toast historical lastError values.
+    this._applyStatus(st, { silentError: true });
     return st;
   }
 

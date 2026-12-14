@@ -646,17 +646,28 @@ func (s *msgStore) compactLocked(now time.Time) {
 	for _, g := range s.groups {
 		files := append([]*dataFile(nil), g.files...)
 		for _, f := range files {
-			kept := f.metas[:0]
-			allCovered := len(f.metas) > 0
+			if len(f.metas) == 0 {
+				continue
+			}
+			dropped := false
+			for _, m := range f.metas {
+				if s.tomb.coversBlock(m) {
+					dropped = true
+					break
+				}
+			}
+			if !dropped {
+				continue
+			}
+			kept := make([]blockMeta, 0, len(f.metas))
 			for _, m := range f.metas {
 				if s.tomb.coversBlock(m) {
 					continue
 				}
-				allCovered = false
 				kept = append(kept, m)
 			}
 			f.metas = kept
-			if allCovered {
+			if len(kept) == 0 {
 				s.deleteFileLocked(g, f)
 			}
 		}

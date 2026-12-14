@@ -114,6 +114,7 @@ func TestIntegrationConnectSubscribePublish(t *testing.T) {
 		return false
 	}
 	for {
+		got.Messages = nil
 		getJSON(t, ts.URL+"/mqttui/api/mqtt/broker/messages?limit=20", &got)
 		if hasInbound(got.Messages) || time.Now().After(deadline) {
 			break

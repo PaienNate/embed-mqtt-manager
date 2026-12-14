@@ -46,15 +46,20 @@ func toDTO(e Entry) messageDTO {
 	return dto
 }
 
-// fileSnapshot copies the data file list so queries do not hold the store lock
-// while decoding blocks (a concurrent compaction may delete a file; the open
-// fails and the query reports it as a skipped file).
+// fileSnapshot copies the data file list and each file's block metadata so
+// queries do not hold the store lock while decoding blocks (a concurrent
+// compaction may drop metas or delete a file; the open fails and the query
+// skips that file without racing on f.metas).
 func (s *msgStore) fileSnapshot() []*dataFile {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := make([]*dataFile, 0, len(s.groups)*2)
 	for _, g := range s.groups {
-		out = append(out, g.files...)
+		for _, f := range g.files {
+			cp := *f
+			cp.metas = append([]blockMeta(nil), f.metas...)
+			out = append(out, &cp)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].name < out[j].name })
 	return out
