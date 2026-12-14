@@ -578,6 +578,12 @@ export default {
       }
     },
     onPublished(data) {
+      // Outbound messages are now persisted server-side and pushed back over
+      // the live SockJS stream with their authoritative seq; only synthesize a
+      // local row if the stream is not currently attached.
+      if (this.client && this.client._stream) {
+        return;
+      }
       this.localSeq -= 1;
       const entry = {
         seq: this.localSeq,

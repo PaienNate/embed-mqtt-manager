@@ -19,6 +19,7 @@ type Entry struct {
 	Retain    bool   `json:"retain,omitempty"`
 	Dup       bool   `json:"dup,omitempty"`
 	Truncated bool   `json:"truncated,omitempty"`
+	Out       bool   `json:"out,omitempty"`
 }
 
 // Time returns the entry timestamp as a time.Time.
@@ -30,6 +31,7 @@ const (
 	flagRetain    uint8 = 1 << 0
 	flagDup       uint8 = 1 << 1
 	flagTruncated uint8 = 1 << 2
+	flagOutbound  uint8 = 1 << 3
 )
 
 var crcTable = crc32.MakeTable(crc32.Castagnoli)
@@ -64,6 +66,9 @@ func encodeWALRecord(dst []byte, e Entry) []byte {
 	}
 	if e.Truncated {
 		flags |= flagTruncated
+	}
+	if e.Out {
+		flags |= flagOutbound
 	}
 	rec[24] = flags
 	rec[25] = e.QoS
@@ -100,6 +105,7 @@ func decodeWALRecord(b []byte) (Entry, int, error) {
 	e.Retain = flags&flagRetain != 0
 	e.Dup = flags&flagDup != 0
 	e.Truncated = flags&flagTruncated != 0
+	e.Out = flags&flagOutbound != 0
 	topicLen := int(binary.LittleEndian.Uint16(b[26:28]))
 	payloadLen := int(binary.LittleEndian.Uint32(b[28:32]))
 	start := 32 + topicLen

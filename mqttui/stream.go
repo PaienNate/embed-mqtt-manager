@@ -25,7 +25,7 @@ func (s *server) handleMQTT(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m, ok := s.session(id)
-	if !ok || !m.conn.Enabled {
+	if !ok || !m.connSnapshot().Enabled {
 		writeError(w, http.StatusNotFound, "unknown connection")
 		return
 	}
@@ -118,6 +118,9 @@ func (s *server) runViewer(m *managed, sess sockjs.Session) {
 	for {
 		select {
 		case <-done:
+			return
+		case <-m.stop:
+			_ = sess.Close(1000, "connection closed")
 			return
 		case frame := <-v.ch:
 			counter++

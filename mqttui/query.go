@@ -23,6 +23,7 @@ type messageDTO struct {
 	Retain    bool   `json:"retain,omitempty"`
 	Dup       bool   `json:"dup,omitempty"`
 	Truncated bool   `json:"truncated,omitempty"`
+	Out       bool   `json:"out,omitempty"`
 	Payload   string `json:"payload"`
 	Text      string `json:"text,omitempty"`
 }
@@ -36,6 +37,7 @@ func toDTO(e Entry) messageDTO {
 		Retain:    e.Retain,
 		Dup:       e.Dup,
 		Truncated: e.Truncated,
+		Out:       e.Out,
 		Payload:   base64.StdEncoding.EncodeToString(e.Payload),
 	}
 	if utf8.Valid(e.Payload) {

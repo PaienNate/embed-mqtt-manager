@@ -55,9 +55,8 @@ func (factory) Open(spec mqttclient.Spec, cb mqttclient.Callbacks) (mqttclient.S
 		subs:  make(map[string]byte),
 		order: make([]mqttclient.TopicFilter, 0, 4),
 	}
-	opts.SetOnConnectHandler(func(c mqtt.Client) {
+	opts.SetOnConnectHandler(func(_ mqtt.Client) {
 		s.connected.Store(true)
-		s.resubscribe(c)
 		if s.cb.OnConnected != nil {
 			s.cb.OnConnected()
 		}
@@ -132,13 +131,14 @@ func clientOptions(spec mqttclient.Spec) (*mqtt.ClientOptions, error) {
 
 	opts.SetCleanSession(spec.CleanSession)
 	opts.SetAutoReconnect(spec.AutoReconnect)
-	opts.SetConnectRetry(spec.AutoReconnect)
-	opts.SetConnectRetryInterval(defaultReconnectDelay)
+	// Never enable ConnectRetry: paho's ConnectRetry swallows initial broker
+	// rejections (bad credentials, quota exceeded, refused) and retries forever
+	// until ConnectTimeout expires instead of surfacing the real error.
+	opts.SetConnectRetry(false)
 	opts.SetMaxReconnectInterval(maxDuration(spec.ReconnectPeriod, defaultReconnectDelay))
-	// paho remembers our subscriptions and replays them on reconnect when
-	// CleanSession is false; the adapter additionally resubscribes explicitly so
-	// a broker-side session reset cannot silently drop the UI subscriptions.
-	opts.SetResumeSubs(spec.AutoReconnect)
+	// Subscriptions are re-applied centrally by mqttui's managed session layer
+	// (respecting DisableAutoResub) rather than duplicating paho's ResumeSubs.
+	opts.SetResumeSubs(false)
 	opts.SetOrderMatters(false)
 
 	if spec.Will != nil && spec.Will.Topic != "" {
@@ -343,43 +343,12 @@ func (s *session) Close() error {
 	if !s.closed.CompareAndSwap(false, true) {
 		return nil
 	}
-	// Disconnect(0) is synchronous in paho; calling it from Close avoids the
-	// quiesce wait a graceful Disconnect would perform.
-	if s.cli != nil && s.cli.IsConnected() {
+	// Disconnect(0) is synchronous in paho and also cancels in-flight connecting
+	// or reconnecting goroutines even when IsConnected() is currently false.
+	if s.cli != nil {
 		s.cli.Disconnect(0)
 	}
 	return nil
-}
-
-// resubscribe re-applies every stored filter on (re)connect so a broker that
-// dropped the session state cannot leave the UI with no subscriptions.
-func (s *session) resubscribe(cli mqtt.Client) {
-	filters := s.Subscriptions()
-	if len(filters) == 0 {
-		return
-	}
-	bg, cancel := context.WithTimeout(context.Background(), s.timeout())
-	defer cancel()
-	for _, f := range filters {
-		filter := f
-		tok := cli.Subscribe(filter.Topic, filter.QoS, func(_ mqtt.Client, m mqtt.Message) {
-			if s.closed.Load() || s.cb.OnMessage == nil {
-				return
-			}
-			payload := m.Payload()
-			cp := make([]byte, len(payload))
-			copy(cp, payload)
-			s.cb.OnMessage(mqttclient.Message{
-				Topic:      m.Topic(),
-				Payload:    cp,
-				QoS:        m.Qos(),
-				Retain:     m.Retained(),
-				Dup:        m.Duplicate(),
-				ReceivedAt: time.Now(),
-			})
-		})
-		_ = waitToken(bg, tok, s.timeout())
-	}
 }
 
 func (s *session) timeout() time.Duration {

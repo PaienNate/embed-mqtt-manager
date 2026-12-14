@@ -9,6 +9,7 @@
 package mqttui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -136,14 +137,49 @@ type server struct {
 	streams  map[string]http.Handler
 }
 
-// Register mounts the UI on mux and starts nothing else: sessions connect on
-// demand from the UI (or from the host calling Connect).
-func Register(mux *http.ServeMux, cfg Config) error {
+// Handle owns a live mqttui server instance so hosts can mount its HTTP routes
+// and gracefully shut down active broker sessions and storage engines on exit.
+type Handle struct {
+	srv *server
+}
+
+// New constructs an embeddable mqttui instance, restoring any persisted
+// connections from cfg.Store so they are immediately usable across restarts.
+func New(cfg Config) (*Handle, error) {
 	s, err := newServer(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return &Handle{srv: s}, nil
+}
+
+// Register mounts the UI HTTP and SockJS endpoints onto mux.
+func (h *Handle) Register(mux *http.ServeMux) error {
+	if h == nil || h.srv == nil {
+		return errors.New("mqttui: nil handle")
+	}
+	return h.srv.register(mux)
+}
+
+// Close gracefully disconnects all active broker sessions, stops background
+// tickers, and flushes/closes every connection's WAL and block store.
+func (h *Handle) Close() error {
+	if h == nil || h.srv == nil {
+		return nil
+	}
+	h.srv.closeAll()
+	return nil
+}
+
+// Register mounts the UI on mux and starts nothing else: sessions connect on
+// demand from the UI (or from the host calling Connect). Hosts that need
+// graceful shutdown should use New(cfg) and call Handle.Close() on exit.
+func Register(mux *http.ServeMux, cfg Config) error {
+	h, err := New(cfg)
 	if err != nil {
 		return err
 	}
-	return s.register(mux)
+	return h.Register(mux)
 }
 
 func newServer(cfg Config) (*server, error) {
@@ -181,6 +217,26 @@ func newServer(cfg Config) (*server, error) {
 		c.Source = SourcePreset
 		if err := s.addPreset(c); err != nil {
 			return nil, err
+		}
+	}
+	if s.store != nil {
+		stored, err := s.store.List(context.Background())
+		if err != nil {
+			return nil, fmt.Errorf("mqttui: load stored connections: %w", err)
+		}
+		for _, c := range stored {
+			if c.ID == "" {
+				continue
+			}
+			if _, exists := s.sessions[c.ID]; exists {
+				continue
+			}
+			c.Source = SourceStore
+			m, err := newManaged(s, c)
+			if err != nil {
+				return nil, err
+			}
+			s.sessions[c.ID] = m
 		}
 	}
 	return s, nil
@@ -281,21 +337,61 @@ func (s *server) handleVersion(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"version": s.cfg.Version, "prefix": s.prefix})
 }
 
-// session returns a managed connection by id.
+// session returns a managed connection by id, lazily hydrating store-backed
+// entries if they were added externally after startup.
 func (s *server) session(id string) (*managed, bool) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	m, ok := s.sessions[id]
-	return m, ok
+	s.mu.Unlock()
+	if ok {
+		return m, true
+	}
+	if s.store == nil {
+		return nil, false
+	}
+	c, err := s.store.Get(context.Background(), id)
+	if err != nil {
+		return nil, false
+	}
+	c.Source = SourceStore
+	created, err := newManaged(s, c)
+	if err != nil {
+		return nil, false
+	}
+	s.mu.Lock()
+	if existing, dup := s.sessions[id]; dup {
+		s.mu.Unlock()
+		created.shutdown()
+		return existing, true
+	}
+	s.sessions[id] = created
+	s.mu.Unlock()
+	return created, true
 }
 
-// removeSession drops a store-backed connection from the registry.
+// removeSession drops a store-backed connection and its cached SockJS handler
+// from the registry and shuts down its session and storage engine.
 func (s *server) removeSession(id string) {
 	s.mu.Lock()
 	m := s.sessions[id]
 	delete(s.sessions, id)
+	delete(s.streams, id)
 	s.mu.Unlock()
 	if m != nil {
+		m.shutdown()
+	}
+}
+
+func (s *server) closeAll() {
+	s.mu.Lock()
+	list := make([]*managed, 0, len(s.sessions))
+	for _, m := range s.sessions {
+		list = append(list, m)
+	}
+	s.sessions = make(map[string]*managed)
+	s.streams = make(map[string]http.Handler)
+	s.mu.Unlock()
+	for _, m := range list {
 		m.shutdown()
 	}
 }

@@ -105,24 +105,23 @@ func TestIntegrationConnectSubscribePublish(t *testing.T) {
 		Messages []messageDTO `json:"messages"`
 	}
 	deadline := time.Now().Add(5 * time.Second)
+	hasInbound := func(msgs []messageDTO) bool {
+		for _, m := range msgs {
+			if !m.Out && m.Topic == "it/a" && m.Text == "hello" {
+				return true
+			}
+		}
+		return false
+	}
 	for {
 		getJSON(t, ts.URL+"/mqttui/api/mqtt/broker/messages?limit=20", &got)
-		if len(got.Messages) > 0 || time.Now().After(deadline) {
+		if hasInbound(got.Messages) || time.Now().After(deadline) {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	if len(got.Messages) == 0 {
-		t.Fatal("no message arrived from the broker")
-	}
-	found := false
-	for _, m := range got.Messages {
-		if m.Topic == "it/a" && m.Text == "hello" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("published message missing: %+v", got.Messages)
+	if !hasInbound(got.Messages) {
+		t.Fatalf("no inbound message arrived from the broker: %+v", got.Messages)
 	}
 
 	var status statusDTO

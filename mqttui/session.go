@@ -252,9 +252,10 @@ func (m *managed) handle(msg mqttclient.Message) {
 		Retain:    msg.Retain,
 		Dup:       msg.Dup,
 		Truncated: truncated,
+		Out:       msg.Out,
 	}
 	if m.store != nil {
-		stored, err := m.store.Append(msg.Topic, payload, msg.QoS, msg.Retain, msg.Dup, ts, truncated)
+		stored, err := m.store.AppendWithDir(msg.Topic, payload, msg.QoS, msg.Retain, msg.Dup, ts, truncated, msg.Out)
 		if err != nil {
 			m.markStorageError(err)
 		} else {
@@ -273,8 +274,10 @@ func (m *managed) handle(msg mqttclient.Message) {
 		}
 	}
 
-	m.received.Add(1)
-	m.bytesIn.Add(uint64(len(payload)))
+	if !msg.Out {
+		m.received.Add(1)
+		m.bytesIn.Add(uint64(len(payload)))
+	}
 	m.pushRing(entry)
 
 	frame, err := json.Marshal(struct {
@@ -401,8 +404,18 @@ func (m *managed) Connect(ctx context.Context, overrides *connectOverrides) erro
 
 	cb := mqttclient.Callbacks{
 		OnConnected: func() {
-			m.setState(StateConnected, "")
-			m.reapplySubscriptions()
+			m.mu.Lock()
+			wasReconnecting := m.state == StateReconnecting
+			m.state = StateConnected
+			m.lastErr = ""
+			m.mu.Unlock()
+			m.broadcastStatus()
+			// Only reapply subscriptions asynchronously on reconnect; initial
+			// Connect applies them once right after sess.Connect returns so we
+			// never block paho's callback goroutine or double-subscribe.
+			if wasReconnecting {
+				go m.reapplySubscriptions()
+			}
 		},
 		OnConnectionLost: func(err error) {
 			msg := ""
@@ -525,6 +538,12 @@ func (m *managed) stateSnapshot() (string, string) {
 	return m.state, m.lastErr
 }
 
+func (m *managed) connSnapshot() Connection {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.conn
+}
+
 func (m *managed) reapplySubscriptions() {
 	m.mu.Lock()
 	sess := m.sess
@@ -633,7 +652,20 @@ func (m *managed) Publish(ctx context.Context, topic string, payload []byte, qos
 	if sess == nil || state != StateConnected {
 		return errors.New("mqttui: connection is not established")
 	}
-	return sess.Publish(ctx, topic, payload, qos, retain)
+	if err := sess.Publish(ctx, topic, payload, qos, retain); err != nil {
+		return err
+	}
+	cp := make([]byte, len(payload))
+	copy(cp, payload)
+	m.enqueue(mqttclient.Message{
+		Topic:      topic,
+		Payload:    cp,
+		QoS:        qos,
+		Retain:     retain,
+		Out:        true,
+		ReceivedAt: time.Now(),
+	})
+	return nil
 }
 
 // Subscriptions returns the current subscription set.
@@ -662,13 +694,14 @@ type statusDTO struct {
 
 func (m *managed) Status() statusDTO {
 	state, lastErr := m.stateSnapshot()
+	conn := m.connSnapshot()
 	dto := statusDTO{
-		ID:            m.conn.ID,
-		Name:          m.conn.Name,
-		Source:        m.conn.Source,
+		ID:            conn.ID,
+		Name:          conn.Name,
+		Source:        conn.Source,
 		State:         state,
 		LastError:     lastErr,
-		Broker:        m.conn.Spec.Broker,
+		Broker:        conn.Spec.Broker,
 		Subscriptions: m.Subscriptions(),
 		Received:      m.received.Load(),
 		Dropped:       m.dropped.Load(),

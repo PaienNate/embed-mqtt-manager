@@ -115,6 +115,9 @@ func encodeBlock(entries []Entry) ([]byte, blockMeta, error) {
 		if e.Truncated {
 			flags |= flagTruncated
 		}
+		if e.Out {
+			flags |= flagOutbound
+		}
 		flagsCol[i] = flags
 		qosCol[i] = e.QoS
 		binary.LittleEndian.PutUint16(topicCol[i*2:], ids[i])
@@ -244,6 +247,7 @@ func decodeBlock(data []byte, off int64) ([]Entry, blockMeta, error) {
 		e.Retain = flags&flagRetain != 0
 		e.Dup = flags&flagDup != 0
 		e.Truncated = flags&flagTruncated != 0
+		e.Out = flags&flagOutbound != 0
 		e.Topic = topicNames[binary.LittleEndian.Uint16(topicCol[i*2:])]
 		plen := int(binary.LittleEndian.Uint32(plenCol[i*4:]))
 		poff := int(binary.LittleEndian.Uint32(poffCol[i*4:]))

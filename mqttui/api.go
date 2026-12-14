@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -124,12 +125,13 @@ type connectionDTO struct {
 
 func toDTOFromManaged(m *managed) connectionDTO {
 	state, lastErr := m.stateSnapshot()
-	spec := m.conn.Spec
+	conn := m.connSnapshot()
+	spec := conn.Spec
 	dto := connectionDTO{
-		ID:            m.conn.ID,
-		Name:          m.conn.Name,
-		Enabled:       m.conn.Enabled,
-		Source:        m.conn.Source,
+		ID:            conn.ID,
+		Name:          conn.Name,
+		Enabled:       conn.Enabled,
+		Source:        conn.Source,
 		Broker:        spec.Broker,
 		ClientID:      spec.ClientID,
 		Username:      spec.Username,
@@ -161,14 +163,22 @@ func toDTOFromManaged(m *managed) connectionDTO {
 func (s *server) allConnections(ctx context.Context) []Connection {
 	s.mu.Lock()
 	out := make([]Connection, 0, len(s.sessions))
+	seen := make(map[string]struct{}, len(s.sessions))
 	for _, m := range s.sessions {
-		out = append(out, m.conn)
+		c := m.connSnapshot()
+		out = append(out, c)
+		seen[c.ID] = struct{}{}
 	}
 	s.mu.Unlock()
 	if s.store != nil {
 		stored, err := s.store.List(ctx)
 		if err == nil {
-			out = append(out, stored...)
+			for _, c := range stored {
+				if _, ok := seen[c.ID]; ok {
+					continue
+				}
+				out = append(out, c)
+			}
 		}
 	}
 	return out
@@ -183,8 +193,9 @@ func (s *server) handleListConnections(w http.ResponseWriter, _ *http.Request) {
 	out := make([]connectionDTO, 0, len(s.sessions))
 	seen := make(map[string]struct{}, len(s.sessions))
 	for _, m := range s.sessions {
-		out = append(out, toDTOFromManaged(m))
-		seen[m.conn.ID] = struct{}{}
+		dto := toDTOFromManaged(m)
+		out = append(out, dto)
+		seen[dto.ID] = struct{}{}
 	}
 	s.mu.Unlock()
 
@@ -216,10 +227,17 @@ func (s *server) handleListConnections(w http.ResponseWriter, _ *http.Request) {
 			})
 		}
 	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].ID < out[j].ID
+	})
 	writeJSON(w, http.StatusOK, map[string]any{"connections": out})
 }
 
 type connectionRequest struct {
+	ID                     string           `json:"id,omitempty"`
 	Name                   string           `json:"name"`
 	Enabled                *bool            `json:"enabled"`
 	Broker                 string           `json:"broker"`
@@ -332,7 +350,8 @@ func (s *server) handleConnectionByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleUpdateConnection(w http.ResponseWriter, r *http.Request, m *managed) {
-	if m.conn.Source != SourceStore || s.store == nil {
+	cur := m.connSnapshot()
+	if cur.Source != SourceStore || s.store == nil {
 		writeError(w, http.StatusForbidden, "preset connections are read-only")
 		return
 	}
@@ -341,23 +360,23 @@ func (s *server) handleUpdateConnection(w http.ResponseWriter, r *http.Request, 
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	spec := req.spec(m.conn.Spec)
+	spec := req.spec(cur.Spec)
 	if req.Password == nil {
-		spec.Password = m.conn.Spec.Password
+		spec.Password = cur.Spec.Password
 	}
 	if err := s.resolveTLSSpec(&spec); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	enabled := m.conn.Enabled
+	enabled := cur.Enabled
 	if req.Enabled != nil {
 		enabled = *req.Enabled
 	}
 	name := req.Name
 	if name == "" {
-		name = m.conn.Name
+		name = cur.Name
 	}
-	conn := m.conn
+	conn := cur
 	conn.Name = name
 	conn.Enabled = enabled
 	conn.Spec = spec
@@ -372,15 +391,16 @@ func (s *server) handleUpdateConnection(w http.ResponseWriter, r *http.Request, 
 }
 
 func (s *server) handleDeleteConnection(w http.ResponseWriter, _ *http.Request, m *managed) {
-	if m.conn.Source != SourceStore || s.store == nil {
+	cur := m.connSnapshot()
+	if cur.Source != SourceStore || s.store == nil {
 		writeError(w, http.StatusForbidden, "preset connections are read-only")
 		return
 	}
-	if err := s.store.Delete(context.Background(), m.conn.ID); err != nil && !errors.Is(err, ErrNotFound) {
+	if err := s.store.Delete(context.Background(), cur.ID); err != nil && !errors.Is(err, ErrNotFound) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	s.removeSession(m.conn.ID)
+	s.removeSession(cur.ID)
 	writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
 }
 
@@ -390,7 +410,14 @@ func (s *server) handleTestConnection(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	spec := req.spec(mqttclient.Spec{CleanSession: true, AutoReconnect: false})
+	base := mqttclient.Spec{CleanSession: true, AutoReconnect: false}
+	if id, ok := sanitizeID(strings.TrimSpace(req.ID)); ok {
+		if existing, found := s.session(id); found {
+			base.Password = existing.connSnapshot().Spec.Password
+		}
+	}
+	spec := req.spec(base)
+	spec.AutoReconnect = false
 	if err := s.resolveTLSSpec(&spec); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

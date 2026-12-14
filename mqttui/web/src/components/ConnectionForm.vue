@@ -298,7 +298,11 @@ export default {
     async test() {
       this.testing = true;
       try {
-        const res = await api.testConnection(this.buildRequest());
+        const body = this.buildRequest();
+        if (this.editing && this.editing.id) {
+          body.id = this.editing.id;
+        }
+        const res = await api.testConnection(body);
         if (res.ok) {
           this.$message.success(this.$t('connection.testOk'));
         } else {

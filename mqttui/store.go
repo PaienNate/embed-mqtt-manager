@@ -343,6 +343,10 @@ func parseIndex(name, prefix, suffix string) (int, bool) {
 // Append assigns the next sequence number, writes the WAL record and buffers the
 // entry in the memtable. It seals a block when the memtable is full.
 func (s *msgStore) Append(topic string, payload []byte, qos byte, retain, dup bool, ts time.Time, truncated bool) (Entry, error) {
+	return s.AppendWithDir(topic, payload, qos, retain, dup, ts, truncated, false)
+}
+
+func (s *msgStore) AppendWithDir(topic string, payload []byte, qos byte, retain, dup bool, ts time.Time, truncated, out bool) (Entry, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -356,6 +360,7 @@ func (s *msgStore) Append(topic string, payload []byte, qos byte, retain, dup bo
 		Retain:    retain,
 		Dup:       dup,
 		Truncated: truncated,
+		Out:       out,
 	}
 	if s.wal != nil {
 		if _, err := s.wal.append(e); err != nil {

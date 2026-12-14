@@ -103,6 +103,7 @@ type Message struct {
 	QoS        byte      `json:"qos"`
 	Retain     bool      `json:"retain"`
 	Dup        bool      `json:"dup"`
+	Out        bool      `json:"out,omitempty"`
 	ReceivedAt time.Time `json:"receivedAt"`
 }
 

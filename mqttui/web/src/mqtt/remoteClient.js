@@ -252,7 +252,9 @@ export default class RemoteMqttClient {
     if (res && res.status) {
       this._applyStatus(res.status);
     }
-    this.openStream();
+    if (!res || res.ok !== false) {
+      this.openStream();
+    }
     return res;
   }
 
